@@ -83,5 +83,12 @@
     "Celebrate Recovery": "recovery",
     "Sunday Morning Rhythms": "sundays",
     "Church Events": "general"
+  },
+  "service_times": {
+    "_note": "Event name -> service start times (24h), for a one-day event that has a single time in Planning Center but several services.",
+    "Gift to the World Offering": [
+      "09:00",
+      "10:30"
+    ]
   }
 }
