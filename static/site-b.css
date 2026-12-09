@@ -61,7 +61,7 @@ h1.q-title{margin:0;font-size:clamp(40px,11vw,60px);line-height:.98;font-weight:
 .q-when span{color:var(--muted);font-weight:400}
 .q-where{display:inline-block;margin-top:6px;font-size:17px;color:var(--muted);border-bottom:1px solid var(--rule)}
 a.q-where:hover{color:var(--ink);border-color:var(--ink)}
-.q-desc{margin:28px 0 0;font-size:17px;line-height:1.6;color:#2B2B29;max-width:52ch}
+.q-desc{white-space:pre-line;margin:28px 0 0;font-size:17px;line-height:1.6;color:#2B2B29;max-width:52ch}
 .q-more{display:inline-block;margin-top:20px;font-size:15px;font-weight:600}
 .q-ev .q-list{margin-top:28px;border-top:1px solid var(--ink)}
 
