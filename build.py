@@ -37,6 +37,7 @@ SHAPE_SVG = {
     "ring":     '<path fill-rule="evenodd" d="M12 2.5a9.5 9.5 0 1 1 0 19a9.5 9.5 0 0 1 0-19Zm0 5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 0 0 0-9Z"/>',
     "drop":     '<path d="M12 2.5C12 2.5 19.5 10.5 19.5 15a7.5 7.5 0 0 1-15 0C4.5 10.5 12 2.5 12 2.5Z"/>',
     "bar":      '<rect x="3" y="8" width="18" height="8" rx="4"/>',
+    "arch":     '<path d="M4 21V11a8 8 0 0 1 16 0v10Z"/>',
 }
 # Colors a new ministry can be given automatically (tint, label, ink, deep), all checked for readable text.
 AUTO_PALETTE = [
