@@ -87,13 +87,20 @@ QUICK_JS = """
   var touch=!document.documentElement.classList.contains('is-desktop');
   var sp=document.getElementById('sharepanel');
   var more=document.getElementById('sp-more');
-  var inv=document.getElementById('sp-invite');
-  if(inv){inv.addEventListener('click',function(){
-    var msg=document.getElementById('sp-invite-msg').textContent, t=document.getElementById('toast');
-    function say(m){t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on')},3200)}
-    if(navigator.share&&touch){navigator.share({text:msg}).catch(function(){})}
-    else{try{navigator.clipboard.writeText(msg).then(function(){say('Invite copied. Paste it into a text or email.')},function(){say(msg)})}catch(e){say(msg)}}
-  })}
+  /* Invite: straight into Messages (phones and Macs) or email, with the message already written. */
+  var t=document.getElementById('toast');
+  function say(m){var d=document.querySelector('dialog[open]');(d||document.body).appendChild(t);t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on')},3200)}
+  var uaI=navigator.userAgent, isApple=/iPhone|iPad|Macintosh/.test(uaI), isAndroid=/Android/.test(uaI);
+  var txt=document.getElementById('sp-invite-text');
+  if(txt){
+    var body=encodeURIComponent(document.getElementById('sp-invite-msg').textContent);
+    if(isApple){txt.href='sms:&body='+body}else if(isAndroid){txt.href='sms:?body='+body}
+    else{txt.hidden=true;var em=document.getElementById('sp-invite-mail');em.classList.remove('q-line');em.classList.add('q-solid')}
+    document.getElementById('sp-invite-copy').addEventListener('click',function(){
+      var b=this,msg=document.getElementById('sp-invite-msg').textContent;
+      try{navigator.clipboard.writeText(msg).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},2200)},function(){say(msg)})}catch(e){say(msg)}
+    });
+  }
   if(more&&navigator.share){more.hidden=false;more.addEventListener('click',function(){
     var u=document.getElementById('sp-url').value;navigator.share({title:document.title,url:u}).catch(function(){});})}
   document.addEventListener('click',function(e){
@@ -130,8 +137,13 @@ INVITE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" strok
 def MORE(ui, invite_text=""):
     """Share pop-up additions: 'Invite someone' (a personal message, ready to send) first, then 'More'
     (the phone's own share sheet)."""
+    q = urllib.parse.quote
     inv = (f'<div class="sp-invite"><p class="sp-invite-h">Invite someone</p><p class="sp-invite-msg" id="sp-invite-msg">{E(invite_text)}</p>'
-           f'<button class="q-btn q-solid" type="button" id="sp-invite"><span class="sp-inv-ico">{INVITE_ICON}</span>Send this invite</button></div>') if invite_text else ""
+           f'<div class="sp-inv-btns">'
+           f'<a class="q-btn q-solid" id="sp-invite-text" href="sms:?&amp;body={q(invite_text)}"><span class="sp-inv-ico">{INVITE_ICON}</span>Text it</a>'
+           f'<a class="q-btn q-line" id="sp-invite-mail" href="mailto:?subject={q("Come with me?")}&amp;body={q(invite_text)}">Email</a>'
+           f'<button class="q-btn q-line" type="button" id="sp-invite-copy">Copy</button>'
+           f'</div></div>') if invite_text else ""
     ui = ui.replace('<div class="sp-icons">', inv + f'<div class="sp-icons"><button class="sp-ico" type="button" id="sp-more" hidden><span class="sp-dot">{MORE_ICON}</span>Messages &amp; more</button>', 1)
     return ui
 

@@ -509,7 +509,7 @@ def share_ui(prefix, link, url, menus, share_heading, og_rel, story_rel, file_sl
   var url={json.dumps(url)}||location.href.replace(/index\\.html$/,'');
   document.getElementById('url-line').textContent=url.replace(/^https?:\\/\\//,'').replace(/\\/$/,'');
   var toast=document.getElementById('toast'),t;
-  function say(m){{toast.textContent=m;toast.classList.add('on');clearTimeout(t);t=setTimeout(function(){{toast.classList.remove('on')}},3800)}}
+  function say(m){{var d=document.querySelector('dialog[open]');(d||document.body).appendChild(toast);toast.textContent=m;toast.classList.add('on');clearTimeout(t);t=setTimeout(function(){{toast.classList.remove('on')}},3800)}}
   function copy(){{try{{return navigator.clipboard.writeText(url)}}catch(e){{return Promise.reject(e)}}}}
   function showView(q){{document.getElementById('sp-main').hidden=q;document.getElementById('sp-qr').hidden=!q}}
   document.getElementById('sp-story').addEventListener('click',function(){{showView(true)}});
@@ -527,7 +527,7 @@ def share_ui(prefix, link, url, menus, share_heading, og_rel, story_rel, file_sl
     copy().catch(function(){{}});
     if(storyFile&&navigator.canShare&&navigator.canShare({{files:[storyFile]}})){{
       navigator.share({{files:[storyFile]}}).catch(function(){{}});
-      say('Link copied. Pick Instagram, then add it with the Link sticker.');
+      say('Pick Instagram, then Story. The link is copied for the Link sticker.');
     }}else{{
       var a=document.createElement('a');a.href='{prefix}{story_rel}';a.download='{file_slug}-story.png';document.body.appendChild(a);a.click();a.remove();
       say('Story image saved and link copied. Post it, then add the Link sticker.');
