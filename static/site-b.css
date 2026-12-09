@@ -169,7 +169,11 @@ a.q-where:hover{color:var(--ink);border-color:var(--ink)}
 .sp-invite{margin:16px 0 4px;padding:16px;border-radius:14px;background:#fff;border:1px solid var(--rule);display:flex;flex-direction:column;gap:10px}
 .sp-invite-h{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
 .sp-invite-msg{margin:0;font-size:16px;line-height:1.45}
-.sp-invite .q-btn{gap:10px;min-height:48px}
+.sp-invite .q-btn{gap:8px;min-height:48px;font-size:15px}
+.sp-inv-btns{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.sp-inv-btns:has([hidden]){grid-template-columns:1fr 1fr}
+.sp-inv-btns [hidden]{display:none}
+dialog .toast{bottom:24px}
 .sp-inv-ico{display:inline-flex}
 /* canceled + updated */
 .q-flag{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:6px;background:#E6E4DD;color:var(--ink);font-size:12px;font-weight:600}
