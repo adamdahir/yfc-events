@@ -1,0 +1,63 @@
+name: Publish events site
+
+# Rebuilds from Planning Center every 15 minutes, on every push, and on demand.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Until the Planning Center secrets are added, the site builds from data/events.json in the repo.
+      HAS_PCO: ${{ secrets.PCO_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.49.1 qrcode==8.0 pillow
+      - name: Pull events from Planning Center
+        id: sync
+        if: env.HAS_PCO == 'true'
+        continue-on-error: true
+        env:
+          PCO_APP_ID: ${{ secrets.PCO_APP_ID }}
+          PCO_SECRET: ${{ secrets.PCO_SECRET }}
+          PREVIOUS_DATA_URL: https://events.yakimafoursquare.org/data.json
+        run: python sync.py
+      - name: If Planning Center was unreachable, keep the last published events
+        if: env.HAS_PCO == 'true' && steps.sync.outcome == 'failure'
+        run: curl -fsS https://events.yakimafoursquare.org/source.json -o data/events.json || echo "No earlier copy; using the data in the repo"
+      - name: Build the site
+        env:
+          SITE_URL: https://events.yakimafoursquare.org
+          CUSTOM_DOMAIN: events.yakimafoursquare.org
+          B_ROOT: "1"
+          CHROME_PATH: /usr/bin/google-chrome
+        run: python build.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
