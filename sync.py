@@ -139,18 +139,21 @@ def merge_same_name(items):
 
 TIME_RE = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?", re.I)
 
-def split_services(item):
+def split_services(item, override=None):
     """One time slot in Planning Center, but the description lists the service times
     ("Service start times are 2pm & 4pm")? Show each service. Only for a single-day event
     whose slot covers every listed time and starts at the first one."""
     starts = item["_starts"]
     if item.get("all_day") or len(item["instances"]) != 1: return
-    m = re.search(r"(?i)(?:service\s+)?(?:start\s+)?times?\s+(?:are|is|:)\s*([^\n.]*)", item["description"])
-    if not m: return
     times = []
-    for h, mi, ap in TIME_RE.findall(m.group(1)):
-        h = int(h) % 12 + (12 if ap.lower() == "p" else 0)
-        times.append(dt.time(h, int(mi or 0)))
+    if override:
+        times = [dt.time.fromisoformat(t.zfill(5)) for t in override]
+    else:
+        m = re.search(r"(?i)(?:service\s+)?(?:start\s+)?times?\s+(?:are|is|:)\s*([^\n.]*)", item["description"])
+        if not m: return
+        for h, mi, ap in TIME_RE.findall(m.group(1)):
+            h = int(h) % 12 + (12 if ap.lower() == "p" else 0)
+            times.append(dt.time(h, int(mi or 0)))
     times = sorted(set(times))
     s0 = starts[0]
     end = dt.datetime.fromisoformat(item["instances"][0]["end"])
@@ -161,9 +164,9 @@ def split_services(item):
     item["instances"] = [{"start": a.strftime("%Y-%m-%dT%H:%M"), "end": b.strftime("%Y-%m-%dT%H:%M")} for a, b in zip(news, ends)]
     item["_starts"] = news
 
-def finish(item):
+def finish(item, overrides=None):
     """Recurrence and the 'when' lines, worked out from all of an event's dates."""
-    split_services(item)
+    split_services(item, (overrides or {}).get(item["name"].strip().lower()))
     starts = item.pop("_starts")
     for k in ("recurrence", "pattern"): item.pop(k, None)
     first_day = [s for s in starts if s.date() == starts[0].date()]
@@ -234,7 +237,8 @@ def shape(events, included, instances, site, groups=None):
         item["_starts"] = starts
         item["_had_summary"] = bool(item["summary"])
         out.append(item)
-    out = [finish(i) for i in merge_same_name(out)]
+    ov = {k.strip().lower(): v for k, v in site.get("service_times", {}).items() if not k.startswith("_")}
+    out = [finish(i, ov) for i in merge_same_name(out)]
     for i in out:
         if not i.pop("_had_summary"): i["summary"] = i["when_detail"]
     return out, new_labels
