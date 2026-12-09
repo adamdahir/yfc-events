@@ -3,7 +3,7 @@ name: Publish events site
 # Rebuilds from Planning Center every 15 minutes, on every push, and on demand.
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"   # off the hour, when GitHub is less busy
   push:
     branches: [main]
   workflow_dispatch:
