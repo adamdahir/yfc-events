@@ -1,0 +1,227 @@
+{
+ "data": [
+  {
+   "type": "Event",
+   "id": "101",
+   "attributes": {
+    "name": "Christmas Eve",
+    "summary": "2 & 4 PM \u00b7 Photo booth \u00b7 Hot cocoa",
+    "description": "<p>An evening of worship and the Christmas story, with room for the whole family.</p><p>Stay after for hot cocoa &amp; a photo in the booth.</p>",
+    "featured": true,
+    "visible_in_church_center": true,
+    "approval_status": "A",
+    "image_url": null,
+    "registration_url": null
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t1"
+      },
+      {
+       "type": "Tag",
+       "id": "t9"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "Event",
+   "id": "102",
+   "attributes": {
+    "name": "Youth",
+    "summary": "6:30 PM \u00b7 Grades 6\u201312",
+    "description": "<p>Wednesday nights for students in grades 6 through 12.</p>",
+    "featured": false,
+    "visible_in_church_center": true,
+    "approval_status": "A",
+    "image_url": null,
+    "registration_url": null
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t2"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "Event",
+   "id": "103",
+   "attributes": {
+    "name": "Celebrate Recovery",
+    "summary": "6:00 PM",
+    "description": "<p>A Christ-centered recovery community.</p>",
+    "featured": false,
+    "visible_in_church_center": true,
+    "approval_status": "A",
+    "image_url": null,
+    "registration_url": null
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t3"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "Event",
+   "id": "104",
+   "attributes": {
+    "name": "Church @ Home: Lectio Divina",
+    "summary": "At home \u00b7 Guide + short video",
+    "description": "<p>Church at home this week.</p>",
+    "featured": true,
+    "visible_in_church_center": true,
+    "approval_status": "A",
+    "image_url": null,
+    "registration_url": null
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t4"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "Event",
+   "id": "105",
+   "attributes": {
+    "name": "Sunday Gatherings",
+    "summary": "9:00 & 10:30 AM \u00b7 Kids during both",
+    "description": "<p>Two Sunday services.</p>",
+    "featured": false,
+    "visible_in_church_center": true,
+    "approval_status": "A",
+    "image_url": null,
+    "registration_url": null
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t5"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "Event",
+   "id": "106",
+   "attributes": {
+    "name": "Women's Retreat",
+    "summary": "",
+    "description": "<p>A weekend away.</p>",
+    "featured": false,
+    "visible_in_church_center": true,
+    "approval_status": "A",
+    "image_url": null,
+    "registration_url": "https://yakimafoursquare.churchcenter.com/registrations/events/123"
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t6"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "Event",
+   "id": "107",
+   "attributes": {
+    "name": "Staff Meeting",
+    "summary": "",
+    "description": "",
+    "featured": false,
+    "visible_in_church_center": false,
+    "approval_status": "A",
+    "image_url": null,
+    "registration_url": null
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t9"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "type": "Tag",
+   "id": "t1",
+   "attributes": {
+    "name": "Special"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t2",
+   "attributes": {
+    "name": "Youth"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t3",
+   "attributes": {
+    "name": "Groups"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t4",
+   "attributes": {
+    "name": "At home"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t5",
+   "attributes": {
+    "name": "Sundays"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t9",
+   "attributes": {
+    "name": "Main Campus"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t6",
+   "attributes": {
+    "name": "Women"
+   }
+  }
+ ]
+}

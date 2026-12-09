@@ -1,0 +1,109 @@
+{
+ "data": [
+  {
+   "type": "TagGroup",
+   "id": "g1",
+   "attributes": {
+    "name": "Ministry"
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t1"
+      },
+      {
+       "type": "Tag",
+       "id": "t2"
+      },
+      {
+       "type": "Tag",
+       "id": "t3"
+      },
+      {
+       "type": "Tag",
+       "id": "t4"
+      },
+      {
+       "type": "Tag",
+       "id": "t5"
+      },
+      {
+       "type": "Tag",
+       "id": "t6"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "TagGroup",
+   "id": "g2",
+   "attributes": {
+    "name": "Campus"
+   },
+   "relationships": {
+    "tags": {
+     "data": [
+      {
+       "type": "Tag",
+       "id": "t9"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "type": "Tag",
+   "id": "t1",
+   "attributes": {
+    "name": "Special"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t2",
+   "attributes": {
+    "name": "Youth"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t3",
+   "attributes": {
+    "name": "Groups"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t4",
+   "attributes": {
+    "name": "At home"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t5",
+   "attributes": {
+    "name": "Sundays"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t6",
+   "attributes": {
+    "name": "Women"
+   }
+  },
+  {
+   "type": "Tag",
+   "id": "t9",
+   "attributes": {
+    "name": "Main Campus"
+   }
+  }
+ ]
+}
