@@ -180,7 +180,10 @@ def shape(events, included, instances, site, groups=None):
                 ministry = keys.get(n.lower()) or labels.get(n.lower()) or slugify(n)
                 if ministry not in site["ministries"]: new_labels[ministry] = n
         if not ministry:
-            ministry = next((keys.get(t.lower()) or labels.get(t.lower()) for t in tags if (t.lower() in keys or t.lower() in labels)), "general")
+            aliases = {k.lower(): v for k, v in site.get("tags", {}).items() if not k.startswith("_")}
+            found = [aliases.get(t.strip().lower()) or keys.get(t.strip().lower()) or labels.get(t.strip().lower()) for t in tags]
+            found = [f for f in found if f]
+            ministry = next((f for f in found if f not in ("general", "sundays")), None) or ("sundays" if "sundays" in found else "general")
         all_day = all(i["attributes"].get("all_day_event") for i in insts)
         rows = []
         for i in insts:
