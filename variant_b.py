@@ -164,14 +164,19 @@ def render_index_b(events):
 </head><body>
 <div class="q-page">
 <header class="q-bar"><a href="{link_b(pages)}"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"></a><a class="q-link" href="{assets}calendar.ics" id="subscribe">Subscribe</a></header>
-<main>
+<main class="q-home">
+<section class="q-lead">
 <p class="q-label">{E(label)}</p>
 <a class="q-hero" href="{link_b(pages, ev["slug"])}">
   <span class="q-hero-title">{shape(ev, A.card_color(ev), 44, True)}<span>{E(ev["name"])}</span></span>
   <span class="q-hero-meta">{flag(ev)}{E(meta(ev, d, ts))}</span>
+  <img class="q-hero-card" src="{assets}og/{ev["slug"]}.png" alt="" width="1200" height="630" loading="lazy">
 </a>
+</section>
+<section class="q-upcoming">
 <p class="q-label q-label-list">Coming up</p>
 <div class="q-list">{"".join(row(e, dd, tt, t0, pages) for dd, tt, e in rest)}</div>
+</section>
 </main>
 <footer class="q-foot">{E(A.ADDRESS)}</footer>
 </div>
