@@ -72,6 +72,42 @@
       "deep": "#7A5E14",
       "shape": "ring",
       "meaning": "A circle made whole: healing in community"
+    },
+    "55-north": {
+      "label": "55 North",
+      "tint": "#DDE3F3",
+      "label_color": "#3A4E8C",
+      "ink": "#1C2A55",
+      "deep": "#3A4E8C",
+      "shape": "diamond",
+      "meaning": "A cut stone: wisdom shaped by the years"
+    },
+    "mens": {
+      "label": "Men's Ministry",
+      "tint": "#DCE7EE",
+      "label_color": "#2F5F7A",
+      "ink": "#163142",
+      "deep": "#2F5F7A",
+      "shape": "bar",
+      "meaning": "A beam: men holding steady together"
+    },
+    "womens": {
+      "label": "Women's Ministry",
+      "tint": "#E9DDEA",
+      "label_color": "#6E3F73",
+      "ink": "#3B1E3F",
+      "deep": "#6E3F73",
+      "shape": "drop",
+      "meaning": "A drop of water: life poured out and refreshed"
+    },
+    "care": {
+      "label": "Care & Recovery",
+      "tint": "#DDEBDD",
+      "label_color": "#3E6B3E",
+      "ink": "#1F3A1F",
+      "deep": "#3E6B3E",
+      "shape": "pair",
+      "meaning": "Two circles: someone walking alongside you"
     }
   },
   "tags": {
@@ -82,7 +118,11 @@
     "Youth": "youth",
     "Celebrate Recovery": "recovery",
     "Sunday Morning Rhythms": "sundays",
-    "Church Events": "general"
+    "Church Events": "general",
+    "55 North": "55-north",
+    "Men's Ministry": "mens",
+    "Women's Ministry": "womens",
+    "Care & Recovery": "care"
   },
   "service_times": {
     "_note": "Event name -> service start times (24h), for a one-day event that has a single time in Planning Center but several services.",
@@ -90,5 +130,16 @@
       "09:00",
       "10:30"
     ]
-  }
+  },
+  "show": [
+    "sundays",
+    "young-adults",
+    "youth",
+    "recovery",
+    "care",
+    "55-north",
+    "mens",
+    "womens"
+  ],
+  "_show_note": "Ministry buttons on the home page, in this order, even when nothing is scheduled. Any other ministry with events is added after these."
 }
