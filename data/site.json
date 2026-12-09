@@ -63,6 +63,25 @@
       "deep": "#2E6B66",
       "shape": "half",
       "meaning": "A rising sun on the horizon: the next season of life"
+    },
+    "recovery": {
+      "label": "Celebrate Recovery",
+      "tint": "#F1E6CF",
+      "label_color": "#7A5E14",
+      "ink": "#3F300A",
+      "deep": "#7A5E14",
+      "shape": "ring",
+      "meaning": "A circle made whole: healing in community"
     }
+  },
+  "tags": {
+    "_note": "Planning Center tag name -> ministry. A specific ministry tag wins over Sunday Morning Rhythms, which wins over Church Events.",
+    "Young Adult Ministry": "young-adults",
+    "Young Adults": "young-adults",
+    "Youth Group": "youth",
+    "Youth": "youth",
+    "Celebrate Recovery": "recovery",
+    "Sunday Morning Rhythms": "sundays",
+    "Church Events": "general"
   }
 }
