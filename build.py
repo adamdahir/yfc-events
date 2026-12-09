@@ -702,10 +702,10 @@ def site_og_html(fonts, logo):
 MIN_DAYS = 120   # one-time events listed on a ministry page
 
 def ministry_slug(key):
-    return re.sub(r"[^a-z0-9]+", "-", MIN[key]["label"].lower()).strip("-")
+    return re.sub(r"[^a-z0-9]+", "-", re.sub(r"['’]", "", MIN[key]["label"].lower())).strip("-")
 
 def ministries_in(events):
-    keys = []
+    keys = [k for k in data.get("show", []) if k in MIN]
     for e in events:
         if e["ministry"] not in ("special", "general") and e["ministry"] not in keys:
             keys.append(e["ministry"])
@@ -803,6 +803,7 @@ def render_ministry(key, events):
 def ministry_og_html(key, events, fonts, logo):
     m = MIN[key]; lines = ministry_lines(key, events, today(), 3)
     items = "".join(f'<span style="display:flex;flex-direction:column;gap:4px;padding:14px 0;border-top:2px solid rgba(242,241,236,.35)"><span class="mono" style="font-size:18px;opacity:.85">{E(a)} · {E(c)}</span><span style="font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.05">{E(b)}</span></span>' for a, b, c in lines)
+    if not lines: items = '<span style="padding:14px 0;border-top:2px solid rgba(242,241,236,.35);font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.1">Subscribe and new dates show up on your calendar.</span>'
     return f"""<html><head><style>{FONT_CSS.replace('FONTS', fonts)}</style></head><body>
 <div style="width:1200px;height:630px;background:{m['deep']};color:#F2F1EC;padding:60px 64px 60px;display:grid;grid-template-columns:1fr 470px;gap:56px">
  <div style="display:flex;flex-direction:column;justify-content:space-between">
@@ -815,6 +816,7 @@ def ministry_og_html(key, events, fonts, logo):
 def ministry_story_html(key, events, fonts, logo):
     m = MIN[key]; lines = ministry_lines(key, events, today(), 5)
     items = "".join(f'<div style="display:grid;grid-template-columns:300px 1fr;gap:28px;padding:30px 0;border-top:2px solid #111"><span class="mono" style="font-size:28px;line-height:1.35;color:#2B2B29">{E(a)}<br>{E(c)}</span><span style="font-size:56px;line-height:1;font-weight:600;letter-spacing:-.03em">{E(b)}</span></div>' for a, b, c in lines)
+    if not lines: items = '<div style="padding:30px 0;border-top:2px solid #111;font-size:56px;line-height:1.05;font-weight:600;letter-spacing:-.03em">Subscribe and new dates show up on your calendar.</div>'
     return f"""<html><head><style>{FONT_CSS.replace('FONTS', fonts)}</style></head><body>
 <div style="width:1080px;height:1920px;background:#F2F1EC;color:#111;padding:76px 76px 300px;display:flex;flex-direction:column;gap:56px">
  <div style="flex-grow:1;background:{m['deep']};color:#F2F1EC;padding:60px;display:flex;flex-direction:column;justify-content:space-between;gap:80px">

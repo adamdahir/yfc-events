@@ -330,7 +330,7 @@ def render_ministry_b(key, events):
   <h1 class="q-title">{E(label)}</h1>
   <p class="q-when"><span>Subscribe once. New dates show up on your calendar by themselves.</span></p>
   {f'<p class="q-meaning">{shape(key, m["deep"], 16)}{E(m["meaning"])}</p>' if m.get("meaning") else ""}
-  <div class="q-list">{"".join(row(e, dd, tt, t0, pages) for dd, tt, e in items)}</div>
+  <div class="q-list">{"".join(row(e, dd, tt, t0, pages) for dd, tt, e in items) or '<p class="q-empty">Nothing on the calendar right now. Subscribe, and the next dates will show up on your calendar on their own.</p>'}</div>
 </main>
 <div class="q-actions">
   <div class="q-row2"><button class="q-btn q-solid" type="button" data-quick="0">Subscribe</button><button class="q-btn q-line" type="button" id="share">Share</button></div>
@@ -419,7 +419,7 @@ def render_kit(events):
       <button class="k-btn k-copy" type="button" data-copy="{E((A.SITE_URL or PUBLIC_URL) + "/m/" + A.ministry_slug(k))}">Copy link</button>
     </div>
   </div>
-</article>''' for k in A.ministries_in(events))
+</article>''' for k in A.ministries_in(events) if any(e["ministry"] == k for e in events))
     monday = t0 - A.dt.timedelta(days=t0.weekday())
     return f'''<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
