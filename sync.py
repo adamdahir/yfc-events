@@ -90,12 +90,72 @@ def local(iso):
     return dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(TZ).replace(tzinfo=None)
 
 def weekly_pattern(starts):
-    """Return the weekday index if the dates look like a weekly series, else None."""
+    """Weekday index if the dates are a weekly series (most gaps exactly one week; an occasional skipped
+    week is fine), else None. Monthly series (gaps of 4-5 weeks) are not weekly."""
     days = sorted({s.date() for s in starts})
     if len(days) < 3: return None
     if len({d.weekday() for d in days}) != 1: return None
-    if any((b - a).days % 7 for a, b in zip(days, days[1:])): return None
+    gaps = [(b - a).days for a, b in zip(days, days[1:])]
+    if any(g % 7 for g in gaps) or max(gaps) > 21: return None
+    if sum(g == 7 for g in gaps) < 0.6 * len(gaps): return None
     return days[0].weekday()
+
+ORD = ["1st", "2nd", "3rd", "4th", "5th"]
+
+def monthly_pattern(starts):
+    """A plain-words label for a monthly series on one weekday, e.g. "1st & 3rd Wednesdays" or
+    "Last Saturday of the month". None if the dates don't follow one."""
+    days = sorted({s.date() for s in starts})
+    if len(days) < 3 or len({d.weekday() for d in days}) != 1: return None
+    wd = DOW[days[0].weekday()]
+    is_last = lambda d: (d + dt.timedelta(days=7)).month != d.month
+    nths = sorted({(d.day - 1) // 7 for d in days})
+    if all(is_last(d) for d in days) and len(nths) > 1:
+        return f"Last {wd} of the month"
+    months = {(d.year, d.month) for d in days}
+    if len(nths) <= 2 and len(days) >= len(months) * len(nths) - 2:
+        if len(nths) == 1: return f"{ORD[nths[0]]} {wd} of the month"
+        return f"{ORD[nths[0]]} & {ORD[nths[1]]} {wd}s"
+    return None
+
+def merge_same_name(items):
+    """Planning Center sometimes holds one event as several (a 9:00 and a 10:30 Sunday service, or a club
+    that meets 1st and 3rd Wednesdays). Show them as one event with all its times."""
+    out, by = [], {}
+    for it in items:
+        k = re.sub(r"[^a-z0-9]", "", it["name"].lower())
+        if k in by:
+            base = by[k]
+            seen = {i["start"] for i in base["instances"]}
+            base["instances"] = sorted(base["instances"] + [i for i in it["instances"] if i["start"] not in seen], key=lambda i: i["start"])
+            base["_starts"] = sorted(base["_starts"] + it["_starts"])
+            base["featured"] = base["featured"] or it["featured"]
+            base["also"].append(it["pco_id"])
+            if len(it["description"]) > len(base["description"]): base["description"], base["summary"] = it["description"], it["summary"]
+            if base["ministry"] == "general": base["ministry"] = it["ministry"]
+        else:
+            by[k] = it; out.append(it)
+    return out
+
+def finish(item):
+    """Recurrence and the 'when' lines, worked out from all of an event's dates."""
+    starts = item.pop("_starts")
+    for k in ("recurrence", "pattern"): item.pop(k, None)
+    first_day = [s for s in starts if s.date() == starts[0].date()]
+    times = sorted({s.time() for s in first_day})
+    wd = None if item.get("all_day") else weekly_pattern(starts)
+    pat = None if item.get("all_day") or wd is not None else monthly_pattern(starts)
+    if wd is not None:
+        item["recurrence"] = {"freq": "WEEKLY", "byday": RRDAY[wd], "label": DOW[wd][:3].upper()}
+        item["when_line"] = f"Every {DOW[wd]}"
+    elif pat:
+        item["pattern"] = pat
+        item["when_line"] = pat
+    else:
+        d = starts[0]
+        item["when_line"] = f"{DOW[d.weekday()][:3]}, {MON[d.month-1]} {d.day}" + (" · Two services" if len(times) == 2 else "")
+    item["when_detail"] = "All day" if item.get("all_day") else times_line(times)
+    return item
 
 def shape(events, included, instances, site, groups=None):
     tag_names = {t["id"]: t["attributes"].get("name", "") for t in included if t["type"] == "Tag"}
@@ -130,9 +190,6 @@ def shape(events, included, instances, site, groups=None):
                          "end": (e + dt.timedelta(days=1)).strftime("%Y-%m-%d") if all_day else e.strftime("%Y-%m-%dT%H:%M"),
                          "_s": s, "_loc": ia.get("location") or ""})
         starts = [r["_s"] for r in rows]
-        wd = weekly_pattern(starts)
-        first_day = [r for r in rows if r["_s"].date() == starts[0].date()]
-        times = [r["_s"].time() for r in first_day]
         loc_raw = rows[0]["_loc"]
         name, _, addr = loc_raw.partition(" - ")
         slug = slugify(a["name"])
@@ -141,21 +198,17 @@ def shape(events, included, instances, site, groups=None):
         item = OrderedDict(slug=slug, name=a["name"].strip(), ministry=ministry, featured=bool(a.get("featured")),
                            summary=(a.get("summary") or "").strip(), description=text_from_html(a.get("description")) or (a.get("summary") or "").strip(),
                            instances=[{"start": r["start"], "end": r["end"]} for r in rows],
-                           location=name.strip() or ("At home" if not loc_raw else loc_raw), address=addr.strip(),
+                           location=name.strip() or loc_raw, address=addr.strip(),
                            also=[], pco_id=ev["id"], image_url=a.get("image_url"), registration_url=a.get("registration_url"))
         if all_day: item["all_day"] = True
         if any(t.strip().lower() in ("canceled", "cancelled") for t in tags):
             item["canceled"] = True
-        if wd is not None:
-            item["recurrence"] = {"freq": "WEEKLY", "byday": RRDAY[wd], "label": DOW[wd][:3].upper()}
-            item["when_line"] = f"Every {DOW[wd]}"
-        else:
-            d = starts[0]
-            item["when_line"] = f"{DOW[d.weekday()][:3]}, {MON[d.month-1]} {d.day}" + (" · Two services" if len(first_day) == 2 else "")
-        item["when_detail"] = "All day" if all_day else times_line(times)
-        if not item["summary"]:
-            item["summary"] = item["when_detail"]
+        item["_starts"] = starts
+        item["_had_summary"] = bool(item["summary"])
         out.append(item)
+    out = [finish(i) for i in merge_same_name(out)]
+    for i in out:
+        if not i.pop("_had_summary"): i["summary"] = i["when_detail"]
     return out, new_labels
 
 def mark_changes(events, prev_url):
@@ -193,6 +246,11 @@ def main():
         events, included, instances, groups = fetch_fixture(sys.argv[sys.argv.index("--fixture") + 1])
     else:
         events, included, instances, groups = fetch_live()
+    print("sync: tag groups:", "; ".join(f"{g['attributes'].get('name')}" for g in groups.get("data", [])) or "none")
+    tn = {t["id"]: t["attributes"].get("name", "") for t in included if t["type"] == "Tag"}
+    for ev in events:
+        ids = [t["id"] for t in ev.get("relationships", {}).get("tags", {}).get("data", [])]
+        print(f"sync: tags on {ev['attributes']['name']!r}:", ", ".join(tn.get(i, i) for i in ids) or "none")
     shaped, new_labels = shape(events, included, instances, site, groups)
     if not shaped:
         sys.exit("sync: Planning Center returned no public events; keeping the last data/events.json")

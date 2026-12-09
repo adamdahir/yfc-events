@@ -31,7 +31,7 @@ def next_info(ev, t0):
 def when_text(ev, d, ts):
     if ev.get("all_day"):
         return "All day"
-    if ev.get("recurrence"):
+    if ev.get("recurrence") or ev.get("pattern"):
         return A.time_range(ev) if len(ts) == 1 else A.times_line([t.time() for t in ts])
     return A.times_line([t.time() for t in ts], " or ")
 
@@ -41,7 +41,7 @@ def rel_day(d, t0):
     return f"{DAYNAME[d.weekday()][:3]}, {MONNAME[d.month-1][:3]} {d.day}"
 
 def place(ev):
-    return ev["location"] or "At home"
+    return ev["location"] or SITE_NAME
 
 def meta(ev, d, ts):
     """Time, then the place only when it isn't the church itself."""
@@ -70,8 +70,9 @@ def menus_for(ev, assets):
         o = (f"https://outlook.live.com/calendar/0/action/compose?subject={q(ev['name'])}&startdt={q(os_)}&enddt={q(oe)}"
              f"&allday={ad}&location={q(loc)}&body={q(ev['description'] + ' ' + link)}")
         return {"ics": f"{assets}ics/{ics}.ics", "google": g, "outlook": o}
-    if len(ev["instances"]) > 1 and not ev.get("recurrence"):
-        return [dict(label=f"Add the {A.fmt_time(A.parse(x['start']))} service to…", **one([x], f"{ev['slug']}-{i}")) for i, x in enumerate(ev["instances"])], True
+    sv = A.services(ev)
+    if len(sv) > 1:
+        return [dict(label=f"Add the {A.fmt_time(A.parse(g[0]['start']))} service to…", **one(g, f"{ev['slug']}-{i}")) for i, g in enumerate(sv)], True
     return [dict(label="Add to…", **one(ev["instances"], ev["slug"]))], False
 
 QUICK_JS = """
@@ -137,7 +138,8 @@ def flag(ev):
 
 def row(ev, d, ts, t0, pages):
     m = MIN[ev["ministry"]]
-    weekly = ' · <span class="q-weekly">Weekly</span>' if ev.get("recurrence") and not ev.get("canceled") else ""
+    rep = "Weekly" if ev.get("recurrence") else ("Monthly" if ev.get("pattern") else "")
+    weekly = f' · <span class="q-weekly">{rep}</span>' if rep and not ev.get("canceled") else ""
     return f'''<a class="q-row{" is-canceled" if ev.get("canceled") else ""}" href="{link_b(pages, ev["slug"])}">
   <span class="q-date"><span class="q-dow">{DOW[d.weekday()]}</span><span class="q-day">{d.day}</span><span class="q-mon">{MON[d.month-1]}</span></span>
   <span class="q-text"><span class="q-title">{shape(ev, A.card_color(ev), 14)}{E(ev["name"])}</span><span class="q-meta">{flag(ev)}{E(meta(ev, d, ts))}{weekly}</span></span>
@@ -185,6 +187,9 @@ def render_event_b(ev, all_events):
     if ev.get("recurrence"):
         when1 = f"Every {DAYNAME[d.weekday()]} · {when_text(ev, d, ts)}"
         when2 = f"Next: {rel_day(d, t0)}"
+    elif ev.get("pattern"):
+        when1 = f"{ev['pattern']} · {when_text(ev, d, ts)}"
+        when2 = f"Next: {rel_day(d, t0)}"
     elif ev.get("all_day"):
         when1 = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day}"; when2 = "All day"
     else:
@@ -197,7 +202,7 @@ def render_event_b(ev, all_events):
     else:
         where = f'<span class="q-where">{E(place(ev))}</span>'
     if per_service:
-        cal = "".join(f'<button class="q-btn q-solid" type="button" data-quick="{i}">{A.fmt_time(A.parse(x["start"]))}</button>' for i, x in enumerate(ev["instances"]))
+        cal = "".join(f'<button class="q-btn q-solid" type="button" data-quick="{i}">{A.fmt_time(A.parse(g[0]["start"]))}</button>' for i, g in enumerate(A.services(ev)))
         cal_label = '<p class="q-pick">Add to calendar</p>'
     else:
         cal = '<button class="q-btn q-solid" type="button" data-quick="0">Add to calendar</button>'; cal_label = ""
@@ -211,7 +216,7 @@ def render_event_b(ev, all_events):
         banner = f'<p class="q-banner"><strong>Updated {MONNAME[cd.month-1][:3]} {cd.day}.</strong> The time or place changed. Calendars that subscribed update on their own.</p>'
     else:
         banner = ""
-    mslug = A.ministry_slug(ev["ministry"]) if ev["ministry"] != "special" else None
+    mslug = A.ministry_slug(ev["ministry"]) if ev["ministry"] not in ("special", "general") else None
     more = f'<a class="q-more" href="{link_b(pages, "m/" + mslug)}">More from {E(MIN[ev["ministry"]]["label"])} →</a>' if mslug else ""
     link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
     url = f"{A.SITE_URL}/{ev['slug']}" if A.SITE_URL else ""

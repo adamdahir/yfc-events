@@ -240,6 +240,16 @@ def occurrences(ev, start):
                 out.setdefault(s.date(), []).append(s)
     return sorted(out.items())
 
+def services(ev):
+    """Instances grouped by service time when an event has more than one start time on the same day
+    (a 9:00 and a 10:30, or Christmas Eve at 2 and 4). One group otherwise."""
+    insts = ev["instances"]
+    if ev.get("all_day") or len(insts) < 2: return [insts]
+    first = parse(insts[0]["start"]).date()
+    times = sorted({parse(i["start"]).time() for i in insts if parse(i["start"]).date() == first})
+    if len(times) < 2: return [insts]
+    return [[i for i in insts if parse(i["start"]).time() == t] for t in times]
+
 def date_tile(ev, d, size=""):
     m = MIN[ev["ministry"]]
     return (f'<span class="tile{size}" style="background:{m["tint"]}" aria-hidden="true">'
@@ -372,12 +382,14 @@ def render_event(ev):
              f"&allday={allday}&location={q(loc)}&body={q(ev['description'] + ' ' + link)}")
         return {"ics": f"{prefix}ics/{ics_name}.ics", "google": g, "outlook": o}
     menus = []
-    if len(ev["instances"]) > 1 and not ev.get("recurrence"):
+    sv = services(ev)
+    if len(sv) > 1:
         btns = ""
-        for i, x in enumerate(ev["instances"]):
-            menus.append({"label": f"Add the {fmt_time(parse(x['start']))} service to…", **cal_links([x], f"{ev['slug']}-{i}")})
+        for i, grp in enumerate(sv):
+            x = grp[0]
+            menus.append({"label": f"Add the {fmt_time(parse(x['start']))} service to…", **cal_links(grp, f"{ev['slug']}-{i}")})
             btns += f'<button class="btn btn-solid" type="button" data-cal="{i}">{fmt_time(parse(x["start"]))}</button>'
-        cal = f'<p class="card-h">Add to calendar · pick a service</p><div class="btn-row n{len(ev["instances"])}">{btns}</div>'
+        cal = f'<p class="card-h">Add to calendar · pick a service</p><div class="btn-row n{len(sv)}">{btns}</div>'
     else:
         menus.append({"label": "Add to…", **cal_links(ev["instances"], ev["slug"])})
         cal = '<button class="btn btn-solid" type="button" data-cal="0">Add to calendar</button>'
@@ -695,7 +707,7 @@ def ministry_slug(key):
 def ministries_in(events):
     keys = []
     for e in events:
-        if e["ministry"] not in ("special",) and e["ministry"] not in keys:
+        if e["ministry"] not in ("special", "general") and e["ministry"] not in keys:
             keys.append(e["ministry"])
     return keys
 
@@ -855,9 +867,10 @@ def main():
         (DIST / ev["slug"]).mkdir()
         (DIST / ev["slug"] / "index.html").write_text(render_event(ev))
         (DIST / "ics" / f"{ev['slug']}.ics").write_text(calendar([ev], ev["name"]), newline="")
-        if len(ev["instances"]) > 1 and not ev.get("recurrence"):
-            for i, inst in enumerate(ev["instances"]):
-                one = dict(ev, instances=[inst], _uid=i)
+        sv = services(ev)
+        if len(sv) > 1:
+            for i, grp in enumerate(sv):
+                one = dict(ev, instances=grp, _uid=i)
                 (DIST / "ics" / f"{ev['slug']}-{i}.ics").write_text(calendar([one], ev["name"]), newline="")
     (DIST / "calendar.ics").write_text(calendar(evs, "Yakima Foursquare Church"), newline="")
     (DIST / "source.json").write_text(json.dumps(data, ensure_ascii=False))  # last good input, reused if a sync fails
