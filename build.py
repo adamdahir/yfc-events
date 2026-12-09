@@ -165,7 +165,7 @@ def hero_text(ev):
 
 def head(title, desc, prefix, slug=None):
     url = f"{SITE_URL}/{slug}" if slug else (SITE_URL or "")
-    img = f"{SITE_URL}/og/{slug or 'site'}.png"
+    img = f"{SITE_URL}/og/{(slug or 'site').replace('/', '-')}.png"   # m/youth -> og/m-youth.png
     tags = [
         f'<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
         f"<title>{E(title)}</title>",
