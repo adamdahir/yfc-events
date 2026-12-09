@@ -1,0 +1,68 @@
+{
+  "season": "Winter 2026",
+  "ministries": {
+    "special": {
+      "label": "Special",
+      "tint": "#F4D9D2",
+      "label_color": "#9A2A15",
+      "ink": "#5E1A0C",
+      "deep": "#C8341A",
+      "shape": "sparkle",
+      "meaning": "A celebration: the big services the whole church gathers for"
+    },
+    "home": {
+      "label": "At home",
+      "tint": "#DDE5EC",
+      "label_color": "#3B5568",
+      "ink": "#1F3344",
+      "deep": "#2E4A5E",
+      "shape": "square",
+      "meaning": "A room: church in your own home"
+    },
+    "sundays": {
+      "label": "Sundays",
+      "tint": "#EDE3CF",
+      "label_color": "#7A5A1E",
+      "ink": "#3F2E0E",
+      "deep": "#6B4E1F",
+      "shape": "sun",
+      "meaning": "Sunday: the weekly gathering everything orbits"
+    },
+    "youth": {
+      "label": "Youth",
+      "tint": "#E4DEF1",
+      "label_color": "#5A4690",
+      "ink": "#2E2152",
+      "deep": "#4A3A78",
+      "shape": "triangle",
+      "meaning": "Upward: students growing in faith"
+    },
+    "groups": {
+      "label": "Groups",
+      "tint": "#DCE8DF",
+      "label_color": "#3C6A4B",
+      "ink": "#1E3A27",
+      "deep": "#2F5A3D",
+      "shape": "pair",
+      "meaning": "Two circles overlapping: life together in small groups"
+    },
+    "general": {
+      "label": "Church",
+      "tint": "#E6E4DD",
+      "label_color": "#55554F",
+      "ink": "#111111",
+      "deep": "#2B2B29",
+      "shape": "sun",
+      "meaning": "The church as a whole"
+    },
+    "young-adults": {
+      "label": "Young Adults",
+      "tint": "#D6E8E6",
+      "label_color": "#2E6B66",
+      "ink": "#173C39",
+      "deep": "#2E6B66",
+      "shape": "half",
+      "meaning": "A rising sun on the horizon: the next season of life"
+    }
+  }
+}

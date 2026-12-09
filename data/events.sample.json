@@ -1,0 +1,209 @@
+{
+  "_note": "Sample data shaped like Planning Center Calendar events. In production this file is written by the Planning Center sync.",
+  "season": "Winter 2026",
+  "ministries": {
+    "special": {
+      "label": "Special",
+      "tint": "#F4D9D2",
+      "label_color": "#9A2A15",
+      "ink": "#5E1A0C",
+      "deep": "#C8341A",
+      "shape": "sparkle",
+      "meaning": "A celebration: the big services the whole church gathers for"
+    },
+    "home": {
+      "label": "At home",
+      "tint": "#DDE5EC",
+      "label_color": "#3B5568",
+      "ink": "#1F3344",
+      "deep": "#2E4A5E",
+      "shape": "square",
+      "meaning": "A room: church in your own home"
+    },
+    "sundays": {
+      "label": "Sundays",
+      "tint": "#EDE3CF",
+      "label_color": "#7A5A1E",
+      "ink": "#3F2E0E",
+      "deep": "#6B4E1F",
+      "shape": "sun",
+      "meaning": "Sunday: the weekly gathering everything orbits"
+    },
+    "youth": {
+      "label": "Youth",
+      "tint": "#E4DEF1",
+      "label_color": "#5A4690",
+      "ink": "#2E2152",
+      "deep": "#4A3A78",
+      "shape": "triangle",
+      "meaning": "Upward: students growing in faith"
+    },
+    "groups": {
+      "label": "Groups",
+      "tint": "#DCE8DF",
+      "label_color": "#3C6A4B",
+      "ink": "#1E3A27",
+      "deep": "#2F5A3D",
+      "shape": "pair",
+      "meaning": "Two circles overlapping: life together in small groups"
+    },
+    "young-adults": {
+      "label": "Young Adults",
+      "tint": "#D6E8E6",
+      "label_color": "#2E6B66",
+      "ink": "#173C39",
+      "deep": "#2E6B66",
+      "shape": "half",
+      "meaning": "A rising sun on the horizon: the next season of life"
+    }
+  },
+  "events": [
+    {
+      "slug": "christmas-eve",
+      "name": "Christmas Eve",
+      "ministry": "special",
+      "featured": true,
+      "summary": "2 & 4 PM · Photo booth · Hot cocoa",
+      "description": "An evening of worship and the Christmas story, with room for the whole family. Stay after for hot cocoa and a photo in the booth.",
+      "instances": [
+        {
+          "start": "2026-12-24T14:00",
+          "end": "2026-12-24T15:15"
+        },
+        {
+          "start": "2026-12-24T16:00",
+          "end": "2026-12-24T17:15"
+        }
+      ],
+      "when_line": "Thu, Dec 24 · Two services",
+      "when_detail": "2:00 & 4:00 PM",
+      "location": "Yakima Foursquare Church",
+      "address": "700 N 40th Ave, Yakima, WA 98908",
+      "also": [
+        "Live Spanish interpretation",
+        "Kids welcome · Wheelchair accessible"
+      ]
+    },
+    {
+      "slug": "youth",
+      "name": "Youth",
+      "ministry": "youth",
+      "summary": "6:30 PM · Grades 6–12",
+      "description": "Wednesday nights for students in grades 6 through 12. Worship, teaching, and time together.",
+      "recurrence": {
+        "freq": "WEEKLY",
+        "byday": "WE",
+        "label": "WED"
+      },
+      "instances": [
+        {
+          "start": "2026-12-09T18:30",
+          "end": "2026-12-09T20:00"
+        }
+      ],
+      "when_line": "Every Wednesday",
+      "when_detail": "6:30 PM",
+      "location": "Yakima Foursquare Church",
+      "address": "700 N 40th Ave, Yakima, WA 98908",
+      "also": []
+    },
+    {
+      "slug": "celebrate-recovery",
+      "name": "Celebrate Recovery",
+      "ministry": "groups",
+      "summary": "6:00 PM",
+      "description": "A Christ-centered recovery community that meets every Thursday evening. Everyone is welcome, whatever you are carrying.",
+      "recurrence": {
+        "freq": "WEEKLY",
+        "byday": "TH",
+        "label": "THU"
+      },
+      "instances": [
+        {
+          "start": "2026-12-10T18:00",
+          "end": "2026-12-10T20:00"
+        }
+      ],
+      "when_line": "Every Thursday",
+      "when_detail": "6:00 PM",
+      "location": "Yakima Foursquare Church",
+      "address": "700 N 40th Ave, Yakima, WA 98908",
+      "also": []
+    },
+    {
+      "slug": "sunday-gatherings",
+      "name": "Sunday Gatherings",
+      "ministry": "sundays",
+      "summary": "9:00 & 10:30 AM · Kids during both",
+      "description": "Two Sunday services with worship and teaching. Kids ministry runs during both services, nursery through sixth grade.",
+      "recurrence": {
+        "freq": "WEEKLY",
+        "byday": "SU",
+        "label": "SUN"
+      },
+      "instances": [
+        {
+          "start": "2026-12-13T09:00",
+          "end": "2026-12-13T10:15"
+        },
+        {
+          "start": "2026-12-13T10:30",
+          "end": "2026-12-13T11:45"
+        }
+      ],
+      "when_line": "Every Sunday",
+      "when_detail": "9:00 & 10:30 AM",
+      "location": "Yakima Foursquare Church",
+      "address": "700 N 40th Ave, Yakima, WA 98908",
+      "also": [
+        "Live Spanish interpretation",
+        "Kids during both services"
+      ]
+    },
+    {
+      "slug": "church-at-home-lectio-divina",
+      "name": "Church @ Home: Lectio Divina",
+      "ministry": "home",
+      "summary": "At home · Guide + short video",
+      "description": "Church at home this week. Gather your household and pray through Scripture together with the Lectio Divina guide and a short video.",
+      "all_day": true,
+      "instances": [
+        {
+          "start": "2026-12-27",
+          "end": "2026-12-28"
+        }
+      ],
+      "when_line": "Sun, Dec 27",
+      "when_detail": "At home, any time",
+      "location": "At home",
+      "address": "",
+      "also": [
+        "Print guide + short video"
+      ],
+      "featured": true
+    },
+    {
+      "slug": "young-adults",
+      "name": "Young Adults",
+      "ministry": "young-adults",
+      "summary": "6:30–8:30 PM · The Common House",
+      "description": "Tuesday nights for young adults at The Common House.",
+      "recurrence": {
+        "freq": "WEEKLY",
+        "byday": "TU",
+        "label": "TUE"
+      },
+      "instances": [
+        {
+          "start": "2026-12-01T18:30",
+          "end": "2026-12-01T20:30"
+        }
+      ],
+      "when_line": "Every Tuesday",
+      "when_detail": "6:30–8:30 PM",
+      "location": "The Common House",
+      "address": "",
+      "also": []
+    }
+  ]
+}
