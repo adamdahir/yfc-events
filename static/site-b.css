@@ -24,6 +24,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .q-hero-meta{font-size:17px;color:var(--muted)}
 .q-hero:hover .q-hero-title{color:var(--red)}
 .q-hero-card{display:none}
+.q-mins{margin-top:8px}
+.q-label-mins{margin:40px 0 12px}
+.q-chips{display:flex;flex-wrap:wrap;gap:8px}
+.q-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 12px;border-radius:999px;background:#fff;border:1px solid var(--rule);font-size:15px;font-weight:600;letter-spacing:-.01em}
+.q-chip .q-shape{margin:0;flex:none}
+.q-chip-n{font-family:'Plex Mono',ui-monospace,monospace;font-size:11px;font-weight:500;color:var(--muted)}
+.q-chip:hover{border-color:var(--ink)}
+@media (max-width:959px){.q-chips{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(var(--pad) * -1);padding:0 var(--pad) 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.q-chips::-webkit-scrollbar{display:none}.q-chip{flex:none}.q-label-mins{margin-top:32px}}
 /* desktop home: the lead event and its share card on the left, the list on the right */
 @media (min-width:960px){
   .q-page:has(.q-home){max-width:1180px}
@@ -35,6 +43,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   .q-home .q-hero-meta{font-size:19px}
   .q-hero-card{display:block;width:100%;height:auto;margin-top:28px;border-radius:16px;box-shadow:0 24px 60px rgba(17,17,17,.12);transition:transform .25s ease}
   .q-hero:hover .q-hero-card{transform:translateY(-3px)}
+  .q-home .q-label-mins{margin-top:44px}
   .q-home .q-label-list{margin-top:48px}
   .q-home .q-row{grid-template-columns:60px minmax(0,1fr);gap:22px;padding:20px 0}
   .q-home .q-day{font-size:30px}
