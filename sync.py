@@ -233,15 +233,21 @@ def mark_changes(events, prev_url):
                 out.setdefault(i["start"][:10], set()).add(i["start"])
             return out
         pd, cd = by_date(p), by_date(ev)
-        if ev.get("recurrence"):
-            last = max(pd) if pd else ""
-            moved = any(d <= last and (d not in pd or cd[d] != pd[d]) for d in cd)
-        else:
-            moved = cd != pd
-        if (moved or (p["location"], p["address"]) != (ev["location"], ev["address"])) and not p.get("canceled"):
+        now = today.isoformat()
+        # A real change: a date people may have saved moved, lost a time, or disappeared.
+        # Added dates or added service times are not flagged.
+        last = max(cd) if cd else ""
+        moved = any(d >= now and d <= last and not pd[d] <= cd.get(d, set()) for d in pd)
+        new_place = ev["location"] and (p["location"], p["address"]) != (ev["location"], ev["address"])
+        if (moved or new_place) and not p.get("canceled"):
             ev["changed_on"] = today.isoformat()
-        elif p.get("changed_on") and (today - dt.date.fromisoformat(p["changed_on"])).days < 7:
+        elif p.get("changed_on") and p["changed_on"] >= CHANGES_SINCE and (today - dt.date.fromisoformat(p["changed_on"])).days < 7:
             ev["changed_on"] = p["changed_on"]
+    for ev in events:
+        if ev.get("changed_on", CHANGES_SINCE) < CHANGES_SINCE: ev.pop("changed_on")
+
+# Changes made before the site launched aren't news to anyone.
+CHANGES_SINCE = "2026-12-10"
 
 def main():
     site = json.loads((ROOT / "data/site.json").read_text())
