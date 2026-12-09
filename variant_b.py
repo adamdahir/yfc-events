@@ -166,6 +166,16 @@ def row(ev, d, ts, t0, pages):
   <span class="q-text"><span class="q-title">{shape(ev, A.card_color(ev), 14)}{E(ev["name"])}</span><span class="q-meta">{flag(ev)}{E(meta(ev, d, ts))}{weekly}</span></span>
 </a>'''
 
+def ministry_chips(events, pages):
+    """Every ministry calendar, one tap away: its shape and its name."""
+    keys = A.ministries_in(events)
+    if not keys: return ""
+    chips = "".join(
+        f'<a class="q-chip" href="{link_b(pages, "m/" + A.ministry_slug(k))}">{shape(k, MIN[k]["deep"], 16)}'
+        f'<span>{E(MIN[k]["label"])}</span></a>'
+        for k in keys)
+    return f'<nav class="q-mins" aria-label="Ministries"><p class="q-label q-label-mins">Find your people</p><div class="q-chips">{chips}</div></nav>'
+
 def render_index_b(events):
     pages, assets = "", UP
     t0 = A.today()
@@ -193,6 +203,7 @@ def render_index_b(events):
   <span class="q-hero-meta">{flag(ev)}{E(meta(ev, d, ts))}</span>
   <img class="q-hero-card" src="{assets}og/{ev["slug"]}.png" alt="" width="1200" height="630" loading="lazy">
 </a>
+{ministry_chips(events, pages)}
 </section>
 <section class="q-upcoming">
 <p class="q-label q-label-list">Coming up</p>
