@@ -33,7 +33,7 @@ def when_text(ev, d, ts):
         return "All day"
     if ev.get("recurrence") or ev.get("pattern"):
         return A.time_range(ev) if len(ts) == 1 else A.times_line([t.time() for t in ts])
-    return A.times_line([t.time() for t in ts], " or ")
+    return A.times_line([t.time() for t in ts])
 
 def rel_day(d, t0):
     if d == t0: return "Today"
@@ -52,6 +52,11 @@ def meta(ev, d, ts):
 import hashlib
 # The stylesheet's address changes whenever its contents do, so browsers never mix new pages with an old cached style.
 CSS_V = hashlib.sha1((A.ROOT / "static/site-b.css").read_bytes()).hexdigest()[:8]
+
+def flat(text):
+    """Planning Center line breaks as sentences, for previews and captions: 'times are 2pm & 4pm\nInvite' -> '... 4pm. Invite'."""
+    lines = [l.strip(" -•") for l in text.splitlines() if l.strip(" -•")]
+    return " ".join(l if l[-1] in ".!?:" else l + "." for l in lines)
 
 def head_b(title, desc, assets, slug):
     return A.head(title, desc, assets, slug).replace(f'href="{assets}static/site.css"', f'href="{assets}static/site-b.css?v={CSS_V}"')
@@ -216,7 +221,7 @@ def render_event_b(ev, all_events):
     else:
         tod = [A.parse(i["start"]) for i in ev["instances"] if A.parse(i["start"]).date() == d]
         when1 = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day}"
-        when2 = A.times_line([t.time() for t in tod], " or ") + (" · Two services" if len(tod) == 2 else "")
+        when2 = A.times_line([t.time() for t in tod]) + (" · Two services" if len(tod) == 2 else "")
     if ev["address"]:
         maps = "https://maps.apple.com/?q=" + ev["address"].replace(" ", "+").replace(",", "")
         where = f'<a class="q-where" href="{maps}">{E(ev["location"])} <span aria-hidden="true">↗</span></a>'
@@ -252,7 +257,7 @@ def render_event_b(ev, all_events):
     ui = MORE(A.share_ui(assets, link, url, menus, "Share this event", "og/" + ev["slug"] + ".png", "story/" + ev["slug"] + ".png",
                     ev["slug"], ev["name"], when1 + " · " + when2, ev["name"] + " · " + when1 + " · " + when2), invite)
     return f'''<!doctype html><html lang="en"><head>
-{head_b(ev["name"] + " · " + SITE_NAME, when1 + " · " + when2 + ". " + ev["description"], assets, ev["slug"])}
+{head_b(ev["name"] + " · " + SITE_NAME, when1 + " · " + when2 + ". " + flat(ev["description"]), assets, ev["slug"])}
 </head><body>
 <script>if(matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=700)document.documentElement.classList.add('is-desktop')</script>
 <div class="q-page">
@@ -346,7 +351,7 @@ def write_all(events):
 KIT_PATH = A.os.environ.get("KIT_PATH", "share-kit")
 
 def caption(ev, d, ts, link):
-    first = ev["description"].split(". ")[0].rstrip(".") + "."
+    first = flat(ev["description"]).split(". ")[0].rstrip(".") + "."
     where = "" if place(ev) == SITE_NAME else f" · {place(ev)}"
     when = (f"Every {DAYNAME[d.weekday()]} · {when_text(ev, d, ts)}" if ev.get("recurrence")
             else f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day} · {when_text(ev, d, ts)}")

@@ -137,8 +137,33 @@ def merge_same_name(items):
             by[k] = it; out.append(it)
     return out
 
+TIME_RE = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?", re.I)
+
+def split_services(item):
+    """One time slot in Planning Center, but the description lists the service times
+    ("Service start times are 2pm & 4pm")? Show each service. Only for a single-day event
+    whose slot covers every listed time and starts at the first one."""
+    starts = item["_starts"]
+    if item.get("all_day") or len(item["instances"]) != 1: return
+    m = re.search(r"(?i)(?:service\s+)?(?:start\s+)?times?\s+(?:are|is|:)\s*([^\n.]*)", item["description"])
+    if not m: return
+    times = []
+    for h, mi, ap in TIME_RE.findall(m.group(1)):
+        h = int(h) % 12 + (12 if ap.lower() == "p" else 0)
+        times.append(dt.time(h, int(mi or 0)))
+    times = sorted(set(times))
+    s0 = starts[0]
+    end = dt.datetime.fromisoformat(item["instances"][0]["end"])
+    if len(times) < 2 or times[0] != s0.time().replace(second=0, microsecond=0): return
+    news = [s0.replace(hour=t.hour, minute=t.minute) for t in times]
+    if news[-1] >= end.replace(tzinfo=s0.tzinfo): return
+    ends = news[1:] + [end.replace(tzinfo=s0.tzinfo)]
+    item["instances"] = [{"start": a.strftime("%Y-%m-%dT%H:%M"), "end": b.strftime("%Y-%m-%dT%H:%M")} for a, b in zip(news, ends)]
+    item["_starts"] = news
+
 def finish(item):
     """Recurrence and the 'when' lines, worked out from all of an event's dates."""
+    split_services(item)
     starts = item.pop("_starts")
     for k in ("recurrence", "pattern"): item.pop(k, None)
     first_day = [s for s in starts if s.date() == starts[0].date()]
