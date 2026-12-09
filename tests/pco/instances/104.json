@@ -1,0 +1,15 @@
+{
+ "data": [
+  {
+   "type": "EventInstance",
+   "id": "h1",
+   "attributes": {
+    "starts_at": "2026-12-27T08:00:00Z",
+    "ends_at": "2026-12-28T07:59:00Z",
+    "all_day_event": true,
+    "location": "",
+    "church_center_url": "https://example"
+   }
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "data": [
+  {
+   "type": "EventInstance",
+   "id": "s1",
+   "attributes": {
+    "starts_at": "2026-12-15T18:00:00Z",
+    "ends_at": "2026-12-15T19:00:00Z",
+    "all_day_event": false,
+    "location": "Yakima Foursquare Church - 700 N 40th Ave, Yakima, WA 98908",
+    "church_center_url": "https://example"
+   }
+  }
+ ]
+}

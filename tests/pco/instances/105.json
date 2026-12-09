@@ -1,0 +1,70 @@
+{
+ "data": [
+  {
+   "type": "EventInstance",
+   "id": "2026-12-13a",
+   "attributes": {
+    "starts_at": "2026-12-13T17:00:00Z",
+    "ends_at": "2026-12-13T18:15:00Z",
+    "all_day_event": false,
+    "location": "Yakima Foursquare Church - 700 N 40th Ave, Yakima, WA 98908",
+    "church_center_url": "https://example"
+   }
+  },
+  {
+   "type": "EventInstance",
+   "id": "2026-12-13b",
+   "attributes": {
+    "starts_at": "2026-12-13T18:30:00Z",
+    "ends_at": "2026-12-13T19:45:00Z",
+    "all_day_event": false,
+    "location": "Yakima Foursquare Church - 700 N 40th Ave, Yakima, WA 98908",
+    "church_center_url": "https://example"
+   }
+  },
+  {
+   "type": "EventInstance",
+   "id": "2026-12-20a",
+   "attributes": {
+    "starts_at": "2026-12-20T17:00:00Z",
+    "ends_at": "2026-12-20T18:15:00Z",
+    "all_day_event": false,
+    "location": "Yakima Foursquare Church - 700 N 40th Ave, Yakima, WA 98908",
+    "church_center_url": "https://example"
+   }
+  },
+  {
+   "type": "EventInstance",
+   "id": "2026-12-20b",
+   "attributes": {
+    "starts_at": "2026-12-20T18:30:00Z",
+    "ends_at": "2026-12-20T19:45:00Z",
+    "all_day_event": false,
+    "location": "Yakima Foursquare Church - 700 N 40th Ave, Yakima, WA 98908",
+    "church_center_url": "https://example"
+   }
+  },
+  {
+   "type": "EventInstance",
+   "id": "2027-01-03a",
+   "attributes": {
+    "starts_at": "2027-01-03T17:00:00Z",
+    "ends_at": "2027-01-03T18:15:00Z",
+    "all_day_event": false,
+    "location": "Yakima Foursquare Church - 700 N 40th Ave, Yakima, WA 98908",
+    "church_center_url": "https://example"
+   }
+  },
+  {
+   "type": "EventInstance",
+   "id": "2027-01-03b",
+   "attributes": {
+    "starts_at": "2027-01-03T18:30:00Z",
+    "ends_at": "2027-01-03T19:45:00Z",
+    "all_day_event": false,
+    "location": "Yakima Foursquare Church - 700 N 40th Ave, Yakima, WA 98908",
+    "church_center_url": "https://example"
+   }
+  }
+ ]
+}
