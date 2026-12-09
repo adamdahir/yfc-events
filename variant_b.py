@@ -1,0 +1,409 @@
+"""Option B — "Quiet". The same data, share images and calendar files as Option A, with the interface cut down:
+
+  * one list, each event once (a weekly event shows its next date and the word "Weekly")
+  * no featured rail, no filters, no cover images on pages
+  * one tap to add to a calendar (Apple devices get the Apple file, Android gets Google, others pick)
+  * two buttons on an event: Add to calendar, Share. Post to Story is a quiet link under them.
+  * one centered column on every screen size
+
+Pages are written under dist/b/. Assets (share images, .ics files, fonts) are Option A's, one level up.
+"""
+import json, urllib.parse
+import build as A
+# B_ROOT=1 (launch): Option B pages replace Option A's at the site root; A's code stays as the backup.
+B_ROOT = A.os.environ.get("B_ROOT") == "1"
+UP = "" if B_ROOT else "../"
+from build import E, MIN, SITE_NAME, PUBLIC_URL, DIST, DAYNAME, MONNAME, DOW, MON
+
+def shape(ev_or_key, color, size, moving=False):
+    key = ev_or_key if isinstance(ev_or_key, str) else ev_or_key["ministry"]
+    return A.shape_svg(key, color, size, "is-moving" if moving else "")
+
+def link_b(prefix, path=""):
+    return prefix + (path + "/" if path else "") + ("index.html" if A.PREVIEW else "")
+
+def next_info(ev, t0):
+    occ = A.occurrences(ev, t0)
+    if not occ:
+        return None, []
+    return occ[0]
+
+def when_text(ev, d, ts):
+    if ev.get("all_day"):
+        return "All day"
+    if ev.get("recurrence"):
+        return A.time_range(ev) if len(ts) == 1 else A.times_line([t.time() for t in ts])
+    return A.times_line([t.time() for t in ts], " or ")
+
+def rel_day(d, t0):
+    if d == t0: return "Today"
+    if d == t0 + A.dt.timedelta(days=1): return "Tomorrow"
+    return f"{DAYNAME[d.weekday()][:3]}, {MONNAME[d.month-1][:3]} {d.day}"
+
+def place(ev):
+    return ev["location"] or "At home"
+
+def meta(ev, d, ts):
+    """Time, then the place only when it isn't the church itself."""
+    parts = [when_text(ev, d, ts)]
+    if place(ev) != SITE_NAME: parts.append(place(ev))
+    return " · ".join(parts)
+
+def head_b(title, desc, assets, slug):
+    return A.head(title, desc, assets, slug).replace(f'href="{assets}static/site.css"', f'href="{assets}static/site-b.css"')
+
+def menus_for(ev, assets):
+    """Same calendar targets as Option A, one per service."""
+    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
+    loc = ev["location"] + (", " + ev["address"] if ev["address"] else "")
+    q = urllib.parse.quote
+    def one(insts, ics):
+        a, b = A.parse(insts[0]["start"]), A.parse(insts[0]["end"])
+        if ev.get("all_day"):
+            gd = f"{a:%Y%m%d}/{b:%Y%m%d}"; os_, oe, ad = f"{a:%Y-%m-%d}", f"{b:%Y-%m-%d}", "true"
+        else:
+            gd = f"{a:%Y%m%dT%H%M%S}/{b:%Y%m%dT%H%M%S}"; os_, oe, ad = f"{a:%Y-%m-%dT%H:%M:%S}", f"{b:%Y-%m-%dT%H:%M:%S}", "false"
+        g = (f"https://calendar.google.com/calendar/render?action=TEMPLATE&text={q(ev['name'])}&dates={gd}&ctz={q(A.TZ)}"
+             f"&details={q(ev['description'] + ' ' + link)}&location={q(loc)}")
+        if ev.get("recurrence"):
+            g += "&recur=" + q(f"RRULE:FREQ={ev['recurrence']['freq']};BYDAY={ev['recurrence']['byday']}")
+        o = (f"https://outlook.live.com/calendar/0/action/compose?subject={q(ev['name'])}&startdt={q(os_)}&enddt={q(oe)}"
+             f"&allday={ad}&location={q(loc)}&body={q(ev['description'] + ' ' + link)}")
+        return {"ics": f"{assets}ics/{ics}.ics", "google": g, "outlook": o}
+    if len(ev["instances"]) > 1 and not ev.get("recurrence"):
+        return [dict(label=f"Add the {A.fmt_time(A.parse(x['start']))} service to…", **one([x], f"{ev['slug']}-{i}")) for i, x in enumerate(ev["instances"])], True
+    return [dict(label="Add to…", **one(ev["instances"], ev["slug"]))], False
+
+QUICK_JS = """
+<script>
+{
+  /* Share always opens the share pop-up. On phones it adds "More" (the phone's own sheet),
+     and Instagram Story posts straight from the phone instead of showing the QR code. */
+  var touch=!document.documentElement.classList.contains('is-desktop');
+  var sp=document.getElementById('sharepanel');
+  var more=document.getElementById('sp-more');
+  var inv=document.getElementById('sp-invite');
+  if(inv){inv.addEventListener('click',function(){
+    var msg=document.getElementById('sp-invite-msg').textContent, t=document.getElementById('toast');
+    function say(m){t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on')},3200)}
+    if(navigator.share&&touch){navigator.share({text:msg}).catch(function(){})}
+    else{try{navigator.clipboard.writeText(msg).then(function(){say('Invite copied. Paste it into a text or email.')},function(){say(msg)})}catch(e){say(msg)}}
+  })}
+  if(more&&navigator.share){more.hidden=false;more.addEventListener('click',function(){
+    var u=document.getElementById('sp-url').value;navigator.share({title:document.title,url:u}).catch(function(){});})}
+  document.addEventListener('click',function(e){
+    if(e.target.closest('#share')){e.stopPropagation();e.preventDefault();sp.showModal();return}
+    if(touch&&e.target.closest('#sp-story')){e.stopPropagation();sp.close();document.getElementById('story').click()}
+  },true);
+  var ua=navigator.userAgent, apple=/iPhone|iPad|Macintosh/.test(ua), android=/Android/.test(ua);
+  /* First time on a computer, people pick their calendar once; after that one tap uses it.
+     Phones default to their own calendar, and "Other calendar" changes the remembered choice. */
+  var pref=null;try{pref=localStorage.getItem('yfc-calendar')}catch(e){}
+  var mobileApple=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  [['o-apple','apple'],['o-google','google'],['o-outlook','outlook'],['o-ics','ics']].forEach(function(p){
+    var el=document.getElementById(p[0]);if(el)el.addEventListener('click',function(){try{localStorage.setItem('yfc-calendar',p[1])}catch(e){}});
+  });
+  function go(m,how){
+    if(how==='google'||how==='outlook'){window.open(m[how],'_blank')}else{location.href=m.ics}
+  }
+  document.querySelectorAll('[data-quick]').forEach(function(b){b.addEventListener('click',function(){
+    var m=window.MENUS_B[+b.dataset.quick];
+    if(pref){go(m,pref==='apple'?'ics':pref)}
+    else if(mobileApple){go(m,'ics')}
+    else if(android){go(m,'google')}
+    else{
+      var h=document.querySelector('.q-hid[data-cal="'+b.dataset.quick+'"]')||document.querySelector('[data-cal="'+b.dataset.quick+'"]'),r=b.getBoundingClientRect();
+      h.hidden=false;h.style.cssText='position:fixed;visibility:hidden;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
+      h.click();h.hidden=true;
+    }
+  })});
+}
+</script>"""
+
+MORE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>'
+INVITE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/></svg>'
+def MORE(ui, invite_text=""):
+    """Share pop-up additions: 'Invite someone' (a personal message, ready to send) first, then 'More'
+    (the phone's own share sheet)."""
+    inv = (f'<div class="sp-invite"><p class="sp-invite-h">Invite someone</p><p class="sp-invite-msg" id="sp-invite-msg">{E(invite_text)}</p>'
+           f'<button class="q-btn q-solid" type="button" id="sp-invite"><span class="sp-inv-ico">{INVITE_ICON}</span>Send this invite</button></div>') if invite_text else ""
+    ui = ui.replace('<div class="sp-icons">', inv + f'<div class="sp-icons"><button class="sp-ico" type="button" id="sp-more" hidden><span class="sp-dot">{MORE_ICON}</span>Messages &amp; more</button>', 1)
+    return ui
+
+def flag(ev):
+    if ev.get("canceled"): return '<span class="q-flag q-flag-x">Canceled</span>'
+    if ev.get("changed_on"): return '<span class="q-flag">Updated</span>'
+    return ""
+
+def row(ev, d, ts, t0, pages):
+    m = MIN[ev["ministry"]]
+    weekly = ' · <span class="q-weekly">Weekly</span>' if ev.get("recurrence") and not ev.get("canceled") else ""
+    return f'''<a class="q-row{" is-canceled" if ev.get("canceled") else ""}" href="{link_b(pages, ev["slug"])}">
+  <span class="q-date"><span class="q-dow">{DOW[d.weekday()]}</span><span class="q-day">{d.day}</span><span class="q-mon">{MON[d.month-1]}</span></span>
+  <span class="q-text"><span class="q-title">{shape(ev, A.card_color(ev), 14)}{E(ev["name"])}</span><span class="q-meta">{flag(ev)}{E(meta(ev, d, ts))}{weekly}</span></span>
+</a>'''
+
+def render_index_b(events):
+    pages, assets = "", UP
+    t0 = A.today()
+    items = []
+    for ev in events:
+        d, ts = next_info(ev, t0)
+        if d: items.append((d, ts, ev))
+    items.sort(key=lambda x: (x[0], x[1][0]))
+    live = [x for x in items if not x[2].get("canceled")] or items
+    feat = [x for x in live if x[2].get("featured") and (x[0] - t0).days <= 21]
+    first = feat[0] if feat else live[0]
+    rest = [x for x in items if x is not first]
+    d, ts, ev = first
+    label = ("Featured · " if feat else "Up next · ") + rel_day(d, t0)
+    return f'''<!doctype html><html lang="en"><head>
+{head_b("What’s on · " + SITE_NAME, "Upcoming events at Yakima Foursquare Church.", assets, None)}
+</head><body>
+<div class="q-page">
+<header class="q-bar"><a href="{link_b(pages)}"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"></a><a class="q-link" href="{assets}calendar.ics" id="subscribe">Subscribe</a></header>
+<main>
+<p class="q-label">{E(label)}</p>
+<a class="q-hero" href="{link_b(pages, ev["slug"])}">
+  <span class="q-hero-title">{shape(ev, A.card_color(ev), 44, True)}<span>{E(ev["name"])}</span></span>
+  <span class="q-hero-meta">{flag(ev)}{E(meta(ev, d, ts))}</span>
+</a>
+<p class="q-label q-label-list">Coming up</p>
+<div class="q-list">{"".join(row(e, dd, tt, t0, pages) for dd, tt, e in rest)}</div>
+</main>
+<footer class="q-foot">{E(A.ADDRESS)}</footer>
+</div>
+<script>{{var s=document.getElementById('subscribe');if(location.protocol==='https:'&&!/claude/.test(location.host)){{s.href='webcal://'+location.host+'/calendar.ics'}}}}</script>
+</body></html>'''
+
+def render_event_b(ev, all_events):
+    pages, assets = "../", "../" + UP
+    t0 = A.today()
+    d, ts = next_info(ev, t0)
+    d = d or A.first_start(ev).date()
+    menus, per_service = menus_for(ev, assets)
+    if ev.get("recurrence"):
+        when1 = f"Every {DAYNAME[d.weekday()]} · {when_text(ev, d, ts)}"
+        when2 = f"Next: {rel_day(d, t0)}"
+    elif ev.get("all_day"):
+        when1 = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day}"; when2 = "All day"
+    else:
+        tod = [A.parse(i["start"]) for i in ev["instances"] if A.parse(i["start"]).date() == d]
+        when1 = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day}"
+        when2 = A.times_line([t.time() for t in tod], " or ") + (" · Two services" if len(tod) == 2 else "")
+    if ev["address"]:
+        maps = "https://maps.apple.com/?q=" + ev["address"].replace(" ", "+").replace(",", "")
+        where = f'<a class="q-where" href="{maps}">{E(ev["location"])} <span aria-hidden="true">↗</span></a>'
+    else:
+        where = f'<span class="q-where">{E(place(ev))}</span>'
+    if per_service:
+        cal = "".join(f'<button class="q-btn q-solid" type="button" data-quick="{i}">{A.fmt_time(A.parse(x["start"]))}</button>' for i, x in enumerate(ev["instances"]))
+        cal_label = '<p class="q-pick">Add to calendar</p>'
+    else:
+        cal = '<button class="q-btn q-solid" type="button" data-quick="0">Add to calendar</button>'; cal_label = ""
+    reg = f'<a class="q-btn q-red" href="{E(ev["registration_url"])}">Register</a>' if ev.get("registration_url") else ""
+    hidden_cal = "".join(f'<button class="q-hid" type="button" data-cal="{i}" hidden tabindex="-1" aria-hidden="true"></button>' for i in range(len(menus)))
+    color = A.card_color(ev)
+    if ev.get("canceled"):
+        banner = '<p class="q-banner q-banner-x"><strong>This event is canceled.</strong> If you added it to your calendar, it will update there too.</p>'
+    elif ev.get("changed_on"):
+        cd = A.dt.date.fromisoformat(ev["changed_on"])
+        banner = f'<p class="q-banner"><strong>Updated {MONNAME[cd.month-1][:3]} {cd.day}.</strong> The time or place changed. Calendars that subscribed update on their own.</p>'
+    else:
+        banner = ""
+    mslug = A.ministry_slug(ev["ministry"]) if ev["ministry"] != "special" else None
+    more = f'<a class="q-more" href="{link_b(pages, "m/" + mslug)}">More from {E(MIN[ev["ministry"]]["label"])} →</a>' if mslug else ""
+    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
+    url = f"{A.SITE_URL}/{ev['slug']}" if A.SITE_URL else ""
+    if ev.get("recurrence"):
+        inv_when = f"{DAYNAME[d.weekday()]}s, {when_text(ev, d, ts)}"
+    elif ev.get("all_day"):
+        inv_when = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day}"
+    else:
+        inv_when = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day} at {when_text(ev, d, ts)}"
+    inv_where = f" at {place(ev)}" if place(ev) not in (SITE_NAME, "At home") else (" at Yakima Foursquare" if place(ev) == SITE_NAME else "")
+    invite = f"Want to come with me to {ev['name']}? {inv_when}{inv_where}. Here are the details: {link}"
+    ui = MORE(A.share_ui(assets, link, url, menus, "Share this event", "og/" + ev["slug"] + ".png", "story/" + ev["slug"] + ".png",
+                    ev["slug"], ev["name"], when1 + " · " + when2, ev["name"] + " · " + when1 + " · " + when2), invite)
+    return f'''<!doctype html><html lang="en"><head>
+{head_b(ev["name"] + " · " + SITE_NAME, when1 + " · " + when2 + ". " + ev["description"], assets, ev["slug"])}
+</head><body>
+<script>if(matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=700)document.documentElement.classList.add('is-desktop')</script>
+<div class="q-page">
+<header class="q-bar"><a class="q-link" href="{link_b(pages)}">← Events</a><a href="{link_b(pages)}"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"></a></header>
+<aside class="q-side"><img src="{assets}og/{ev["slug"]}.png" alt="" width="1200" height="630"></aside>
+<main class="q-ev">
+  {banner}
+  <p class="q-bigdate" style="color:{color}">{shape(ev, color, 36, True)}<span>{MON[d.month-1].title()} {d.day}</span></p>
+  <h1 class="q-title">{E(ev["name"])}</h1>
+  <p class="q-when">{E(when1)}<br><span>{E(when2)}</span></p>
+  {where}
+  <p class="q-desc">{E(ev["description"])}</p>
+  {more}
+</main>
+<div class="q-actions{" is-canceled" if ev.get("canceled") else ""}">
+  {reg}{cal_label}
+  <div class="q-row2 {"n3" if per_service else ""}">{cal}<button class="q-btn q-line" type="button" id="share">Share</button></div>
+  <p class="q-subtle"><button type="button" data-cal="0" id="othercal">Other calendar</button></p>
+  <button type="button" id="story" hidden></button>
+  {hidden_cal}
+</div>
+</div>
+<p id="url-line" class="url-line" hidden></p>
+<script>window.MENUS_B={json.dumps(menus)};</script>
+{ui}
+{QUICK_JS}
+</body></html>'''
+
+def render_ministry_b(key, events):
+    pages, assets = "../../", "../../" + UP
+    t0 = A.today(); m = MIN[key]; label = m["label"]; slug = A.ministry_slug(key)
+    evs = [e for e in events if e["ministry"] == key]
+    items = []
+    for ev in evs:
+        d, ts = next_info(ev, t0)
+        if d: items.append((d, ts, ev))
+    items.sort(key=lambda x: (x[0], x[1][0]))
+    feed_https = f"{A.SITE_URL or PUBLIC_URL}/m/{slug}.ics"; feed_webcal = "webcal://" + feed_https.split("://", 1)[1]
+    q = urllib.parse.quote
+    menus = [{"label": f"Subscribe to {label} in…", "ics": feed_webcal,
+              "google": "https://calendar.google.com/calendar/r?cid=" + q(feed_webcal),
+              "outlook": f"https://outlook.live.com/calendar/0/addfromweb?url={q(feed_https)}&name={q(label + ' · ' + SITE_NAME)}"}]
+    link = f"{A.SITE_URL or PUBLIC_URL}/m/{slug}"; url = f"{A.SITE_URL}/m/{slug}" if A.SITE_URL else ""
+    share_text = f"{label} at {SITE_NAME}: every upcoming date in one place."
+    ui = MORE(A.share_ui(assets, link, url, menus, f"Share the {label} calendar", f"og/m-{slug}.png", f"story/m-{slug}.png",
+                    f"{slug}-calendar", f"{label} calendar", f"Everything {label} at {SITE_NAME}", share_text,
+                    ["Stays up to date", "Stays up to date", "Stays up to date", "One-time copy"]),
+              f"Want to come to {label} with me? Everything coming up is here, and you can add it to your calendar: {link}")
+    ui = ui.replace('id="o-ics" href="#" download', f'id="o-ics" href="{assets}m/{slug}.ics" download').replace("document.getElementById('o-ics').href=m.ics;", "")
+    return f'''<!doctype html><html lang="en"><head>
+{head_b(label + " calendar · " + SITE_NAME, share_text, assets, "m/" + slug)}
+</head><body>
+<script>if(matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=700)document.documentElement.classList.add('is-desktop')</script>
+<div class="q-page">
+<header class="q-bar"><a class="q-link" href="{link_b(pages)}">← Events</a><a href="{link_b(pages)}"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"></a></header>
+<aside class="q-side"><img src="{assets}og/m-{slug}.png" alt="" width="1200" height="630"></aside>
+<main class="q-ev">
+  <p class="q-bigdate" style="color:{m["deep"]}">{shape(key, m["deep"], 36, True)}<span>Calendar</span></p>
+  <h1 class="q-title">{E(label)}</h1>
+  <p class="q-when"><span>Subscribe once. New dates show up on your calendar by themselves.</span></p>
+  {f'<p class="q-meaning">{shape(key, m["deep"], 16)}{E(m["meaning"])}</p>' if m.get("meaning") else ""}
+  <div class="q-list">{"".join(row(e, dd, tt, t0, pages) for dd, tt, e in items)}</div>
+</main>
+<div class="q-actions">
+  <div class="q-row2"><button class="q-btn q-solid" type="button" data-quick="0">Subscribe</button><button class="q-btn q-line" type="button" id="share">Share</button></div>
+  <p class="q-subtle"><button type="button" data-cal="0">Other calendar</button></p>
+  <button type="button" id="story" hidden></button>
+  <button class="q-hid" type="button" data-cal="0" hidden tabindex="-1" aria-hidden="true"></button>
+</div>
+</div>
+<p id="url-line" class="url-line" hidden></p>
+<script>window.MENUS_B={json.dumps(menus)};</script>
+{ui}
+{QUICK_JS}
+</body></html>'''
+
+def write_all(events):
+    root = DIST if B_ROOT else DIST / "b"; root.mkdir(exist_ok=True)
+    kit = DIST / KIT_PATH; kit.mkdir(exist_ok=True)
+    (kit / "index.html").write_text(render_kit(events))
+    (root / "index.html").write_text(render_index_b(events))
+    for ev in events:
+        (root / ev["slug"]).mkdir(exist_ok=True)
+        (root / ev["slug"] / "index.html").write_text(render_event_b(ev, events))
+    for key in A.ministries_in(events):
+        p = root / "m" / A.ministry_slug(key); p.mkdir(parents=True, exist_ok=True)
+        (p / "index.html").write_text(render_ministry_b(key, events))
+
+
+# ---------- weekly share kit (for staff and volunteers) ----------
+KIT_PATH = A.os.environ.get("KIT_PATH", "share-kit")
+
+def caption(ev, d, ts, link):
+    first = ev["description"].split(". ")[0].rstrip(".") + "."
+    where = "" if place(ev) == SITE_NAME else f" · {place(ev)}"
+    when = (f"Every {DAYNAME[d.weekday()]} · {when_text(ev, d, ts)}" if ev.get("recurrence")
+            else f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day} · {when_text(ev, d, ts)}")
+    return f"{ev['name']}\n{when}{where}\n\n{first}\n\nDetails and add it to your calendar: {link}"
+
+def kit_card(ev, d, ts, assets, extra=""):
+    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
+    inv_when = f"{DAYNAME[d.weekday()]}s, {when_text(ev, d, ts)}" if ev.get("recurrence") else f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day} at {when_text(ev, d, ts)}"
+    invite = f"Want to come with me to {ev['name']}? {inv_when}. Here are the details: {link}"
+    story_note = "Dates list" if ev.get("recurrence") else "Story"
+    return f'''<article class="k-card{" is-canceled" if ev.get("canceled") else ""}">
+  <img class="k-og" src="{assets}og/{ev["slug"]}.png" alt="" width="1200" height="630" loading="lazy">
+  <div class="k-body">
+    <p class="k-when">{flag(ev)}{E(rel_day(d, A.today()))} · {E(when_text(ev, d, ts))}</p>
+    <h3 class="k-title">{shape(ev, A.card_color(ev), 16)}{E(ev["name"])}</h3>
+    {extra}
+    <div class="k-btns">
+      <a class="k-btn" href="{assets}story/{ev["slug"]}.png" download="{ev["slug"]}-story.png">{story_note} image</a>
+      <a class="k-btn" href="{assets}og/{ev["slug"]}.png" download="{ev["slug"]}-card.png">Post image</a>
+      <a class="k-btn" href="{assets}qr/{ev["slug"]}.png" download="{ev["slug"]}-qr.png">QR code</a>
+    </div>
+    <div class="k-btns">
+      <button class="k-btn k-copy" type="button" data-copy="{E(link)}">Copy link</button>
+      <button class="k-btn k-copy" type="button" data-copy="{E(caption(ev, d, ts, link))}">Copy caption</button>
+      <button class="k-btn k-copy" type="button" data-copy="{E(invite)}">Copy invite</button>
+    </div>
+  </div>
+</article>'''
+
+def render_kit(events):
+    pages, assets = "../", "../"
+    t0 = A.today()
+    week_end = t0 + A.dt.timedelta(days=7)
+    this_week, soon = [], []
+    for ev in events:
+        for dd, tt in A.occurrences(ev, t0):
+            if dd < week_end:
+                this_week.append((dd, tt, ev))
+        nd = next_info(ev, t0)
+        if ev.get("featured") and nd[0] and week_end <= nd[0] <= t0 + A.dt.timedelta(days=35):
+            soon.append((nd[0], nd[1], ev))
+    seen, wk = set(), []
+    for x in sorted(this_week, key=lambda x: (x[0], x[1][0])):
+        if x[2]["slug"] not in seen: wk.append(x); seen.add(x[2]["slug"])
+    soon.sort(key=lambda x: x[0])
+    mins = "".join(f'''<article class="k-card">
+  <img class="k-og" src="{assets}og/m-{A.ministry_slug(k)}.png" alt="" width="1200" height="630" loading="lazy">
+  <div class="k-body">
+    <h3 class="k-title">{shape(k, MIN[k]["deep"], 16)}{E(MIN[k]["label"])} calendar</h3>
+    <div class="k-btns">
+      <a class="k-btn" href="{assets}story/m-{A.ministry_slug(k)}.png" download>Story image</a>
+      <a class="k-btn" href="{assets}og/m-{A.ministry_slug(k)}.png" download>Post image</a>
+      <a class="k-btn" href="{assets}qr/m-{A.ministry_slug(k)}.png" download>QR code</a>
+      <button class="k-btn k-copy" type="button" data-copy="{E((A.SITE_URL or PUBLIC_URL) + "/m/" + A.ministry_slug(k))}">Copy link</button>
+    </div>
+  </div>
+</article>''' for k in A.ministries_in(events))
+    monday = t0 - A.dt.timedelta(days=t0.weekday())
+    return f'''<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Share kit · {SITE_NAME}</title>
+<meta name="claude:search" content="A weekly share kit for a church communications team: every upcoming event with its post image, Story image, QR code, link, caption and invite text ready to download or copy.">
+<link rel="stylesheet" href="{assets}static/site-b.css">
+</head><body>
+<div class="q-page k-page">
+<header class="q-bar"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"><a class="q-link" href="{pages}{("" if B_ROOT else "b/") + ("index.html" if A.PREVIEW else "")}">Public site →</a></header>
+<h1 class="q-title k-h1">Share kit</h1>
+<p class="q-when"><span>Week of {MONNAME[monday.month-1]} {monday.day}. Everything here updates by itself every 15 minutes. Post it, text it, print it.</span></p>
+<h2 class="k-h2">This week</h2>
+<div class="k-grid">{"".join(kit_card(e, dd, tt, assets) for dd, tt, e in wk) or '<p class="q-when"><span>Nothing on the calendar this week.</span></p>'}</div>
+{f'<h2 class="k-h2">Featured, coming up</h2><div class="k-grid">{"".join(kit_card(e, dd, tt, assets) for dd, tt, e in soon)}</div>' if soon else ""}
+<h2 class="k-h2">Ministry calendars</h2>
+<div class="k-grid">{mins}</div>
+<footer class="q-foot">Not linked from the public site. Share this address with your team only.</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{{
+  var t=document.getElementById('toast');
+  document.querySelectorAll('.k-copy').forEach(function(b){{b.addEventListener('click',function(){{
+    var v=b.dataset.copy,l=b.textContent;
+    try{{navigator.clipboard.writeText(v).then(function(){{b.textContent='Copied';setTimeout(function(){{b.textContent=l}},1600)}})}}catch(e){{}}
+  }})}});
+}}
+</script>
+</body></html>'''
