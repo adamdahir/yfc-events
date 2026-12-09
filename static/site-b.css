@@ -111,6 +111,7 @@ a.q-where:hover{color:var(--ink);border-color:var(--ink)}
 .is-moving.s-sun{animation:q-breathe 3.2s ease-in-out infinite}
 .is-moving.s-square{animation:q-tip 4s cubic-bezier(.65,0,.35,1) infinite}
 .is-moving.s-half{animation:q-rock 3.6s ease-in-out infinite}
+.is-moving.s-ring{animation:q-breathe 4.2s ease-in-out infinite}
 .is-moving.s-pair .s-a{animation:q-left 3.4s ease-in-out infinite}
 .is-moving.s-pair .s-b{animation:q-right 3.4s ease-in-out infinite}
 .q-row:hover .s-triangle,.q-row:hover .s-sparkle{transform-box:fill-box;transform-origin:50% 50%;animation:q-spin 2.4s linear infinite}
