@@ -49,8 +49,12 @@ def meta(ev, d, ts):
     if place(ev) != SITE_NAME: parts.append(place(ev))
     return " · ".join(parts)
 
+import hashlib
+# The stylesheet's address changes whenever its contents do, so browsers never mix new pages with an old cached style.
+CSS_V = hashlib.sha1((A.ROOT / "static/site-b.css").read_bytes()).hexdigest()[:8]
+
 def head_b(title, desc, assets, slug):
-    return A.head(title, desc, assets, slug).replace(f'href="{assets}static/site.css"', f'href="{assets}static/site-b.css"')
+    return A.head(title, desc, assets, slug).replace(f'href="{assets}static/site.css"', f'href="{assets}static/site-b.css?v={CSS_V}"')
 
 def menus_for(ev, assets):
     """Same calendar targets as Option A, one per service."""
@@ -393,7 +397,7 @@ def render_kit(events):
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 <title>Share kit · {SITE_NAME}</title>
 <meta name="claude:search" content="A weekly share kit for a church communications team: every upcoming event with its post image, Story image, QR code, link, caption and invite text ready to download or copy.">
-<link rel="stylesheet" href="{assets}static/site-b.css">
+<link rel="stylesheet" href="{assets}static/site-b.css?v={CSS_V}">
 </head><body>
 <div class="q-page k-page">
 <header class="q-bar"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"><a class="q-link" href="{pages}{("" if B_ROOT else "b/") + ("index.html" if A.PREVIEW else "")}">Public site →</a></header>
