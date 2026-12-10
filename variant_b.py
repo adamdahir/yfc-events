@@ -200,7 +200,7 @@ def render_index_b(events):
 <section class="q-lead">
 <p class="q-label">{E(label)}</p>
 <a class="q-hero" href="{link_b(pages, ev["slug"])}">
-  <span class="q-hero-title">{shape(ev, A.card_color(ev), 44, True)}<span>{E(ev["name"])}</span></span>
+  <span class="q-hero-title">{shape(ev, A.card_color(ev), 44, True)}<span>{A.theme_title(ev, A.theme_of(ev), f'style="color:{A.theme_of(ev)["accent"]}"') if A.theme_of(ev) else E(ev["name"])}</span></span>
   <span class="q-hero-meta">{flag(ev)}{E(meta(ev, d, ts))}</span>
   <img class="q-hero-card" src="{assets}og/{ev["slug"]}.png" alt="" width="1200" height="630" loading="lazy">
 </a>
