@@ -216,6 +216,22 @@ def render_index_b(events):
 <script>{{var s=document.getElementById('subscribe');if(location.protocol==='https:'&&!/claude/.test(location.host)){{s.href='webcal://'+location.host+'/calendar.ics'}}}}</script>
 </body></html>'''
 
+def themed_head(ev, d):
+    """The event's own page design, carried over: its palette, its tiles, its type."""
+    th = A.theme_of(ev)
+    nums, ampm = A.theme_times(ev)
+    times = f' <span class="xt-and">and</span> '.join(E(n) for n in nums) + (f' <span class="xt-ampm">{ampm}</span>' if ampm else "")
+    name = A.theme_title(ev, th, 'class="xt-acc"')
+    t = th.get("tiles", [])
+    top, bottom = (A.tiles_html(t[:8]), A.tiles_html(t[8:16])) if t else ("", "")
+    vars_ = f'--p:{th["panel"]};--i:{th["ink"]};--a:{th["accent"]};--l:{th["label"]};--s:{th["sq"]};--bg:{th["bg"]}'
+    return (f'<div class="xt xt-head{"" if t else " xt-plain"}" style="{vars_}">'
+            + (f'<div class="xt-row">{top}</div>' if t else "")
+            + f'<div class="xt-panel"><p class="xt-lab"><span class="xt-sq"></span>{E(DAYNAME[d.weekday()])}, {E(MONNAME[d.month-1])} {d.day}</p>'
+              f'<h1 class="xt-title">{name}</h1><p class="xt-times">{times}</p></div>'
+            + (f'<div class="xt-row">{bottom}</div>' if t else "")
+            + '</div>')
+
 def render_event_b(ev, all_events):
     pages, assets = "../", "../" + UP
     t0 = A.today()
@@ -275,6 +291,7 @@ def render_event_b(ev, all_events):
                     ev["slug"], ev["name"], when1 + " · " + when2, ev["name"] + " · " + when1 + " · " + when2), invite)
     return f'''<!doctype html><html lang="en"><head>
 {head_b(ev["name"] + " · " + SITE_NAME, when1 + " · " + when2 + ". " + flat(ev["description"]), assets, ev["slug"])}
+{('<style>' + A.TILE_CSS + A.TILE_MOTION + '</style>') if A.theme_of(ev) else ""}
 </head><body>
 <script>if(matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=700)document.documentElement.classList.add('is-desktop')</script>
 <div class="q-page{" is-featured" if ev.get("featured") and not ev.get("canceled") else ""}">
@@ -282,7 +299,8 @@ def render_event_b(ev, all_events):
 <aside class="q-side"><img src="{assets}og/{ev["slug"]}.png" alt="" width="1200" height="630"></aside>
 <main class="q-ev">
   {banner}
-  <div class="q-head" style="--c:{color}">
+  {themed_head(ev, d) if A.theme_of(ev) and not ev.get("canceled") else ""}
+  <div class="q-head{" q-hide" if A.theme_of(ev) and not ev.get("canceled") else ""}" style="--c:{color}">
   {'<p class="q-feat-tag">Featured</p>' if ev.get("featured") and not ev.get("canceled") else ""}
   <p class="q-bigdate" style="color:{color}">{shape(ev, color, 36, True)}<span>{MON[d.month-1].title()} {d.day}</span></p>
   <h1 class="q-title">{E(ev["name"])}</h1>

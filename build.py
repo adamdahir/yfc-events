@@ -130,6 +130,8 @@ def color_from_image(src):
 
 _colors = {}
 def card_color(ev):
+    th = theme_of(ev)
+    if th: return th["color"]
     """Artwork color when the event has an image in Planning Center, otherwise its ministry color."""
     src = ev.get("image_url") or ev.get("image_path")
     if src and os.environ.get("ARTWORK_COLORS", "1") == "1":
@@ -623,7 +625,89 @@ def share_line(ev):
     d = first_start(ev)
     return f"{DOW[d.weekday()]} {MON[d.month-1]} {d.day} · {ev['when_detail'].upper()}"
 
+
+# The seasonal tile system from yakimafoursquare.org (Custom CSS "yfcXmas"), scoped to .xt so it can't leak.
+TILE_CSS = """
+.xt{--x-terra:#c4503a;--x-forest:#15301f;--x-moss:#2f5b3e;--x-clay:#d9a08f;--x-cream:#ede4d6;--x-gold:#b08d3f}
+.xt .xf-terra{background:var(--x-terra)}.xt .xf-forest{background:var(--x-forest)}.xt .xf-clay{background:var(--x-clay)}.xt .xf-cream{background:var(--x-cream)}
+.xt .xm-terra{--x-m:var(--x-terra)}.xt .xm-forest{--x-m:var(--x-forest)}.xt .xm-clay{--x-m:var(--x-clay)}.xt .xm-cream{--x-m:var(--x-cream)}.xt .xm-gold{--x-m:var(--x-gold)}.xt .xm-moss{--x-m:var(--x-moss)}
+.xt .xb{position:relative;overflow:hidden;aspect-ratio:1/1}
+.xt .xb::before{content:"";position:absolute;inset:0}
+.xt .xb-qc::before{background:var(--x-m);border-radius:0 100% 0 0}.xt .xb-qc.xr1::before{border-radius:0 0 100% 0}.xt .xb-qc.xr2::before{border-radius:100% 0 0 0}.xt .xb-qc.xr3::before{border-radius:0 0 0 100%}
+.xt .xb-hc::before{background:var(--x-m);border-radius:100% 100% 0 0}.xt .xb-hc.xr1::before{border-radius:0 100% 100% 0}.xt .xb-hc.xr2::before{border-radius:0 0 100% 100%}.xt .xb-hc.xr3::before{border-radius:100% 0 0 100%}
+.xt .xb-leaf::before{background:radial-gradient(circle at 0% 0%,var(--x-m) 0,var(--x-m) 50%,transparent 50.5%),radial-gradient(circle at 100% 100%,var(--x-m) 0,var(--x-m) 50%,transparent 50.5%)}
+.xt .xb-arc::before{background:radial-gradient(circle at 0% 100%,transparent 0,transparent 14%,var(--x-m) 14.5%,var(--x-m) 26%,transparent 26.5%,transparent 38%,var(--x-m) 38.5%,var(--x-m) 50%,transparent 50.5%,transparent 62%,var(--x-m) 62.5%,var(--x-m) 74%,transparent 74.5%,transparent 86%,var(--x-m) 86.5%,var(--x-m) 98%,transparent 98.5%)}
+.xt .xb-vs::before{background:repeating-linear-gradient(90deg,var(--x-m) 0,var(--x-m) 4px,transparent 4px,transparent 11px)}
+.xt .xb-hs::before{background:repeating-linear-gradient(0deg,var(--x-m) 0,var(--x-m) 4px,transparent 4px,transparent 11px)}
+.xt .xb-dash::before{background:repeating-linear-gradient(90deg,var(--x-m) 0,var(--x-m) 14px,transparent 14px,transparent 26px);top:50%;height:3px;bottom:auto}
+.xt .xb-star::before{background:var(--x-m);inset:16%;clip-path:polygon(50% 0%,58% 36%,79% 21%,64% 42%,100% 50%,64% 58%,79% 79%,58% 64%,50% 100%,42% 64%,21% 79%,36% 58%,0% 50%,36% 42%,21% 21%,42% 36%)}
+.xt .xb-ring::before{border:7px solid var(--x-m);border-radius:50%;background:transparent;inset:16%}
+.xt .xb-candle::before{background:var(--x-m);left:44%;right:44%;top:34%;bottom:10%}
+.xt .xb-candle::after{content:"";position:absolute;left:47.5%;right:47.5%;top:18%;height:13%;background:var(--x-gold);border-radius:50% 50% 50% 50%/60% 60% 40% 40%}
+"""
+TILE_MOTION = """
+@keyframes xFlame{0%,100%{transform:scale(1,1)}12%{transform:scale(.95,1.14)}26%{transform:scale(1.04,.94)}40%{transform:scale(.97,1.1)}54%{transform:scale(1.03,.97)}68%{transform:scale(.96,1.12)}84%{transform:scale(1.02,.98)}}
+@keyframes xTwinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.84) rotate(7deg);opacity:.7}}
+@keyframes xRadiate{0%,100%{transform:scale(1)}50%{transform:scale(1.14);opacity:.6}}
+@keyframes xDeal{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.xt .xb-candle::after{transform-origin:50% 100%;animation:xFlame 2.6s ease-in-out infinite}
+.xt .xb-star::before{animation:xTwinkle 5.4s ease-in-out infinite}
+.xt .xb-arc::before{transform-origin:0% 100%;animation:xRadiate 7.5s ease-out infinite}
+.xt .xb{animation:xDeal .6s cubic-bezier(.22,.9,.3,1) both}
+.xt .xb:nth-child(3n){animation-delay:.12s}.xt .xb:nth-child(3n+1){animation-delay:.24s}.xt .xb:nth-child(4n){animation-delay:.36s}
+@media (prefers-reduced-motion:reduce){.xt .xb,.xt .xb::before,.xt .xb::after{animation:none!important}}
+"""
+
+def theme_of(ev):
+    return data.get("themes", {}).get(ev.get("theme") or "") if ev.get("theme") else None
+
+def tiles_html(cells):
+    out = []
+    for c in cells:
+        f, sh, mk, *r = c.split()
+        out.append(f'<div class="xb xf-{f} xb-{sh} xm-{mk}{" x" + r[0] if r else ""}"></div>')
+    return "".join(out)
+
+def theme_title(ev, th, acc_style):
+    """The title as the built page sets it: 'Gift to the {World.}' puts World. in the accent color."""
+    t = th.get("title")
+    if not t: return E(ev["name"])
+    return re.sub(r"\{(.+?)\}", lambda m: f'<span {acc_style}>{E(m.group(1))}</span>', E(t))
+
+def theme_times(ev):
+    """'2:00 and 4:00' + ' PM' the way the built pages set it."""
+    insts = ev["instances"]
+    if ev.get("all_day"): return ["All day"], ""
+    first = parse(insts[0]["start"]).date()
+    ts = sorted({parse(i["start"]) for i in insts if parse(i["start"]).date() == first})
+    nums = [fmt_time(t).rsplit(" ", 1)[0] for t in ts]
+    ampm = {fmt_time(t).rsplit(" ", 1)[1] for t in ts}
+    return nums, (fmt_time(ts[0]).rsplit(" ", 1)[1] if len(ampm) == 1 else "")
+
+def themed_og_html(ev, fonts, th):
+    d0 = parse(ev["instances"][0]["start"])
+    nums, ampm = theme_times(ev)
+    times = ' <span style="font-size:34px;color:VAR">and</span> '.replace("VAR", th["accent"]).join(nums)
+    dark = th["ink"].upper() in ("#EDE4D6", "#EFEDE7", "#F2F1EC")
+    logo = (ROOT / ("static/img/logo-inverted.png" if dark else "static/img/logo-ink.png")).resolve().as_uri()
+    name = theme_title(ev, th, f'style="color:{th["accent"]}"')
+    grid = (f'<div class="xt" style="width:630px;height:630px;display:grid;grid-template-columns:repeat(4,1fr)">{tiles_html(th["tiles"][:16])}</div>'
+            if th.get("tiles") else f'<div style="width:430px;height:630px;background:{th["panel"]};display:flex;align-items:center;justify-content:center"><div style="width:300px;height:300px;border-radius:50%;background:{th["accent"]}"></div></div>')
+    return f"""<html><head><style>{FONT_CSS.replace('FONTS', fonts)}{TILE_CSS}</style></head><body>
+<div style="width:1200px;height:630px;display:flex;background:{th['bg']}">
+ <div style="flex:1;background:{th['panel']};color:{th['ink']};padding:56px 56px 60px;display:flex;flex-direction:column;justify-content:space-between">
+  <img src="{logo}" style="height:120px;align-self:flex-start">
+  <div style="display:flex;flex-direction:column;gap:18px">
+   <span style="font-size:20px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:{th['label']}"><span style="display:inline-block;width:14px;height:14px;background:{th['sq']};margin-right:16px"></span>{E(DAYNAME[d0.weekday()])}, {E(MONNAME[d0.month-1])} {d0.day}</span>
+   <span style="font-size:{84 if len(ev['name'])<16 else 68}px;line-height:.92;font-weight:700;letter-spacing:-.045em">{name}</span>
+   <span style="font-size:72px;line-height:.9;font-weight:700;letter-spacing:-.045em">{times}{(' <span style="font-size:30px;opacity:.7">' + ampm + '</span>') if ampm else ''}</span>
+  </div>
+ </div>{grid}
+</div></body></html>"""
+
 def og_html(ev, fonts, logo):
+    th = theme_of(ev)
+    if th: return themed_og_html(ev, fonts, th)
     m = MIN[ev["ministry"]]; big, is_label = hero_text(ev)
     meta = share_line(ev)
     return f"""<html><head><style>{FONT_CSS.replace('FONTS', fonts)}</style></head><body>
@@ -676,7 +760,35 @@ def dates_story_html(ev, fonts, logo):
  <div style="display:flex;flex-direction:column"><span class="mono" style="font-size:28px;padding-bottom:18px;color:#2B2B29">NEXT DATES</span>{rows}</div>
 </div></body></html>"""
 
+def themed_story_html(ev, fonts, th):
+    d0 = parse(ev["instances"][0]["start"])
+    nums, ampm = theme_times(ev)
+    times = f' <span style="font-size:60px;color:{th["accent"]}">and</span> '.join(nums)
+    dark = th["ink"].upper() in ("#EDE4D6", "#EFEDE7", "#F2F1EC")
+    logo = (ROOT / ("static/img/logo-inverted.png" if dark else "static/img/logo-ink.png")).resolve().as_uri()
+    t = th.get("tiles", [])
+    row = lambda cells: f'<div class="xt" style="display:grid;grid-template-columns:repeat(4,1fr);width:1080px">{tiles_html(cells)}</div>'
+    top = row(t[:8]) if t else ""
+    dot = "" if t else f'<div style="position:absolute;right:84px;top:84px;width:300px;height:300px;border-radius:50%;background:{th["accent"]}"></div>'
+    bot = row(t[8:16]) if t else ""
+    return f"""<html><head><style>{FONT_CSS.replace('FONTS', fonts)}{TILE_CSS}</style></head><body>
+<div style="width:1080px;height:1920px;display:flex;flex-direction:column;background:{th['bg']}">
+ {top}
+ <div style="flex:1;position:relative;background:{th['panel']};color:{th['ink']};padding:84px 84px 110px;display:flex;flex-direction:column;justify-content:space-between">{dot}
+  <img src="{logo}" style="height:150px;align-self:flex-start">
+  <div style="display:flex;flex-direction:column;gap:30px">
+   <span style="font-size:30px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:{th['label']}"><span style="display:inline-block;width:20px;height:20px;background:{th['sq']};margin-right:22px"></span>{E(DAYNAME[d0.weekday()])}, {E(MONNAME[d0.month-1])} {d0.day}</span>
+   <span style="font-size:{150 if len(th.get('title') or ev['name'])<16 else 118}px;line-height:.9;font-weight:700;letter-spacing:-.05em">{theme_title(ev, th, f'style="color:{th["accent"]}"')}</span>
+   <span style="font-size:130px;line-height:.9;font-weight:700;letter-spacing:-.05em">{times}{(' <span style="font-size:54px;opacity:.7">' + ampm + '</span>') if ampm else ''}</span>
+   <span class="mono" style="font-size:28px;opacity:.75">{E(ADDRESS.upper() if ev.get("address") else (ev.get("location") or "").upper())}</span>
+  </div>
+ </div>
+ {bot}
+</div></body></html>"""
+
 def story_html(ev, fonts, logo):
+    th = theme_of(ev)
+    if th: return themed_story_html(ev, fonts, th)
     if ev.get("recurrence"):
         return dates_story_html(ev, fonts, logo)
     m = MIN[ev["ministry"]]; big, is_label = hero_text(ev)

@@ -245,6 +245,8 @@ def shape(events, included, instances, site, groups=None):
         link = re.search(r"https?://(?:www\.)?(?:yakimafoursquare\.org|yakima\.church)/[^\s)\]>\"']+", it["description"])
         it["page_url"] = next((v for k, v in pages.items() if k and k in n), None) or (link.group(0).rstrip(".,") if link else None)
         if any(f and f in n for f in feat): it["featured"] = True
+        th = next((k for k, t in site.get("themes", {}).items() if not k.startswith("_") and any(norm(m) in n for m in t.get("match", []))), None)
+        if th: it["theme"] = th
     ov = {k.strip().lower(): v for k, v in site.get("service_times", {}).items() if not k.startswith("_")}
     out = [finish(i, ov) for i in merge_same_name(out)]
     for i in out:
@@ -302,7 +304,7 @@ def main():
         sys.exit("sync: Planning Center returned no public events; keeping the last data/events.json")
     prev = os.environ.get("PREVIOUS_DATA_URL")
     if prev: mark_changes(shaped, prev)
-    data = {"season": site["season"], "ministries": site["ministries"], "labels": new_labels, "show": site.get("show", []), "events": shaped}
+    data = {"season": site["season"], "ministries": site["ministries"], "labels": new_labels, "show": site.get("show", []), "themes": {k: v for k, v in site.get("themes", {}).items() if not k.startswith("_")}, "events": shaped}
     if new_labels: print("sync: new ministries set up automatically:", ", ".join(new_labels.values()))
     (ROOT / "data/events.json").write_text(json.dumps(data, indent=2, ensure_ascii=False))
     print(f"sync: {len(shaped)} public events written")
