@@ -62,7 +62,8 @@
       "ink": "#173C39",
       "deep": "#2E6B66",
       "shape": "half",
-      "meaning": "A rising sun on the horizon: the next season of life"
+      "meaning": "A rising sun on the horizon: the next season of life",
+      "page": "https://www.yakimafoursquare.org/young-adults"
     },
     "recovery": {
       "label": "Celebrate Recovery",
@@ -71,7 +72,8 @@
       "ink": "#3F300A",
       "deep": "#7A5E14",
       "shape": "ring",
-      "meaning": "A circle made whole: healing in community"
+      "meaning": "A circle made whole: healing in community",
+      "page": "https://www.yakimafoursquare.org/celebrate-recovery"
     },
     "55-north": {
       "label": "55 North",
@@ -80,7 +82,8 @@
       "ink": "#1C2A55",
       "deep": "#3A4E8C",
       "shape": "diamond",
-      "meaning": "A cut stone: wisdom shaped by the years"
+      "meaning": "A cut stone: wisdom shaped by the years",
+      "page": "https://www.yakimafoursquare.org/55north"
     },
     "mens": {
       "label": "Men's Ministry",
@@ -141,5 +144,21 @@
     "mens",
     "womens"
   ],
-  "_show_note": "Ministry buttons on the home page, in this order, even when nothing is scheduled. Any other ministry with events is added after these."
+  "_show_note": "Ministry buttons on the home page, in this order, even when nothing is scheduled. Any other ministry with events is added after these.",
+  "pages": {
+    "_note": "Event name (or part of it) -> the full page built for it. A yakimafoursquare.org or yakima.church link in an event's Planning Center description is picked up automatically too.",
+    "Christmas Eve": "https://www.yakimafoursquare.org/christmas-eve",
+    "Gift to the World": "https://www.yakimafoursquare.org/gift-to-the-world",
+    "Church @ Home": "https://www.yakimafoursquare.org/at-home",
+    "Church at Home": "https://www.yakimafoursquare.org/at-home"
+  },
+  "featured": {
+    "_note": "Events shown as Featured even if the Featured switch in Church Center is off (name or part of it).",
+    "names": [
+      "Christmas Eve",
+      "Gift to the World",
+      "Church @ Home",
+      "Church at Home"
+    ]
+  }
 }
