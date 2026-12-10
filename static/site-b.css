@@ -230,3 +230,24 @@ dialog .toast{bottom:24px}
 .q-row.is-featured{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 75%);margin-left:-12px;padding-left:12px;border-radius:14px 0 0 14px}
 .is-featured .q-head + *{margin-top:18px}
 @media (min-width:960px){.is-featured .q-head{padding:32px 34px 34px}}
+/* themed featured head: the event page's own design, carried over */
+.q-hide{display:none}
+.xt-head{margin-top:20px;border-radius:18px;overflow:hidden;background:var(--bg)}
+.xt-row{display:grid;grid-template-columns:repeat(4,1fr)}
+.xt-row .xb:nth-child(n+5){display:none}
+.xt-panel{background:var(--p);color:var(--i);padding:26px 24px 28px}
+.xt-lab{margin:0 0 14px;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--l)}
+.xt-sq{display:inline-block;width:9px;height:9px;background:var(--s);margin-right:12px;vertical-align:.08em}
+.xt-title{margin:0;font-size:clamp(34px,9vw,52px);line-height:.95;letter-spacing:-.045em;font-weight:700}
+.xt-acc{color:var(--a)}
+.xt-times{margin:12px 0 0;font-size:clamp(34px,10vw,56px);line-height:.95;letter-spacing:-.045em;font-weight:700}
+.xt-and{font-size:.5em;color:var(--a);letter-spacing:-.02em;margin:0 .1em}
+.xt-ampm{font-size:.42em;opacity:.7;letter-spacing:0}
+.xt-plain .xt-panel{padding:30px 26px 32px;position:relative}
+.xt-plain .xt-panel::after{content:"";position:absolute;right:22px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--a)}
+.xt-head + .q-head + *{margin-top:18px}
+@media (min-width:960px){
+  .xt-row{grid-template-columns:repeat(8,1fr)}
+  .xt-row .xb:nth-child(n+5){display:block}
+  .xt-panel{padding:34px 36px 36px}
+}
