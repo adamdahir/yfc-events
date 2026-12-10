@@ -160,5 +160,84 @@
       "Church @ Home",
       "Church at Home"
     ]
+  },
+  "themes": {
+    "_note": "Featured looks borrowed from the pages built for these events. match = part of the event name. tiles = 'fill shape mark [r1-3]' cells from the site's seasonal tile system.",
+    "christmas-eve": {
+      "match": [
+        "Christmas Eve"
+      ],
+      "bg": "#C4503A",
+      "panel": "#EDE4D6",
+      "ink": "#131210",
+      "accent": "#C4503A",
+      "label": "#7A5F1E",
+      "sq": "#B08D3F",
+      "color": "#C4503A",
+      "tiles": [
+        "terra arc cream",
+        "forest qc clay r1",
+        "terra dash cream",
+        "cream candle forest",
+        "terra dash cream",
+        "clay leaf terra",
+        "terra star cream",
+        "forest hc cream r2",
+        "terra vs clay",
+        "cream qc terra r2",
+        "terra ring cream",
+        "forest star gold",
+        "clay hs cream",
+        "terra arc cream",
+        "forest qc clay",
+        "cream hc terra r2"
+      ]
+    },
+    "gift-to-the-world": {
+      "match": [
+        "Gift to the World"
+      ],
+      "bg": "#15301F",
+      "panel": "#15301F",
+      "ink": "#EDE4D6",
+      "accent": "#B08D3F",
+      "label": "#D9A08F",
+      "sq": "#B08D3F",
+      "color": "#15301F",
+      "tiles": [
+        "forest qc clay",
+        "clay leaf cream",
+        "forest star gold",
+        "cream arc forest",
+        "forest vs moss",
+        "clay qc forest r2",
+        "forest qc clay",
+        "clay leaf cream",
+        "cream arc forest",
+        "clay hs cream",
+        "forest ring gold",
+        "cream qc clay r1",
+        "forest star cream",
+        "cream vs forest",
+        "clay hc forest r2",
+        "cream leaf forest"
+      ],
+      "title": "Gift to the {World.}"
+    },
+    "church-at-home": {
+      "match": [
+        "Church @ Home",
+        "Church at Home"
+      ],
+      "bg": "#2B5A46",
+      "panel": "#2B5A46",
+      "ink": "#EFEDE7",
+      "accent": "#FFAF46",
+      "label": "#FFAF46",
+      "sq": "#FFAF46",
+      "color": "#2B5A46",
+      "tiles": [],
+      "title": "Church {at home.}"
+    }
   }
 }
