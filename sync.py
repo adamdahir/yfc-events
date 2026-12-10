@@ -237,6 +237,14 @@ def shape(events, included, instances, site, groups=None):
         item["_starts"] = starts
         item["_had_summary"] = bool(item["summary"])
         out.append(item)
+    norm = lambda t: re.sub(r"[^a-z0-9]", "", t.lower().replace("@", "at"))
+    pages = {norm(k): v for k, v in site.get("pages", {}).items() if not k.startswith("_")}
+    feat = [norm(n) for n in site.get("featured", {}).get("names", [])]
+    for it in out:
+        n = norm(it["name"])
+        link = re.search(r"https?://(?:www\.)?(?:yakimafoursquare\.org|yakima\.church)/[^\s)\]>\"']+", it["description"])
+        it["page_url"] = next((v for k, v in pages.items() if k and k in n), None) or (link.group(0).rstrip(".,") if link else None)
+        if any(f and f in n for f in feat): it["featured"] = True
     ov = {k.strip().lower(): v for k, v in site.get("service_times", {}).items() if not k.startswith("_")}
     out = [finish(i, ov) for i in merge_same_name(out)]
     for i in out:

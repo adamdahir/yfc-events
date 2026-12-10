@@ -161,9 +161,10 @@ def row(ev, d, ts, t0, pages):
     m = MIN[ev["ministry"]]
     rep = "Weekly" if ev.get("recurrence") else ("Monthly" if ev.get("pattern") else "")
     weekly = f' · <span class="q-weekly">{rep}</span>' if rep and not ev.get("canceled") else ""
-    return f'''<a class="q-row{" is-canceled" if ev.get("canceled") else ""}" href="{link_b(pages, ev["slug"])}">
+    feat = ev.get("featured") and not ev.get("canceled")
+    return f'''<a class="q-row{" is-canceled" if ev.get("canceled") else ""}{" is-featured" if feat else ""}" href="{link_b(pages, ev["slug"])}" style="--c:{A.card_color(ev)}">
   <span class="q-date"><span class="q-dow">{DOW[d.weekday()]}</span><span class="q-day">{d.day}</span><span class="q-mon">{MON[d.month-1]}</span></span>
-  <span class="q-text"><span class="q-title">{shape(ev, A.card_color(ev), 14)}{E(ev["name"])}</span><span class="q-meta">{flag(ev)}{E(meta(ev, d, ts))}{weekly}</span></span>
+  <span class="q-text"><span class="q-title">{shape(ev, A.card_color(ev), 14)}{E(ev["name"])}</span><span class="q-meta">{'<span class="q-feat-pill">Featured</span>' if feat else ""}{flag(ev)}{E(meta(ev, d, ts))}{weekly}</span></span>
 </a>'''
 
 def ministry_chips(events, pages):
@@ -255,6 +256,11 @@ def render_event_b(ev, all_events):
         banner = ""
     mslug = A.ministry_slug(ev["ministry"]) if ev["ministry"] not in ("special", "general") else None
     more = f'<a class="q-more" href="{link_b(pages, "m/" + mslug)}">More from {E(MIN[ev["ministry"]]["label"])} →</a>' if mslug else ""
+    page = ev.get("page_url")
+    if page:
+        host = urllib.parse.urlparse(page).netloc.replace("www.", "")
+        more = (f'<a class="q-pagelink" href="{E(page)}" style="--c:{color}"><span class="q-pagelink-t">The full {E(ev["name"])} page</span>'
+                f'<span class="q-pagelink-u">{E(host + urllib.parse.urlparse(page).path)} ↗</span></a>') + more
     link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
     url = f"{A.SITE_URL}/{ev['slug']}" if A.SITE_URL else ""
     if ev.get("recurrence"):
@@ -271,14 +277,17 @@ def render_event_b(ev, all_events):
 {head_b(ev["name"] + " · " + SITE_NAME, when1 + " · " + when2 + ". " + flat(ev["description"]), assets, ev["slug"])}
 </head><body>
 <script>if(matchMedia('(hover: hover) and (pointer: fine)').matches&&innerWidth>=700)document.documentElement.classList.add('is-desktop')</script>
-<div class="q-page">
+<div class="q-page{" is-featured" if ev.get("featured") and not ev.get("canceled") else ""}">
 <header class="q-bar"><a class="q-link" href="{link_b(pages)}">← Events</a><a href="{link_b(pages)}"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"></a></header>
 <aside class="q-side"><img src="{assets}og/{ev["slug"]}.png" alt="" width="1200" height="630"></aside>
 <main class="q-ev">
   {banner}
+  <div class="q-head" style="--c:{color}">
+  {'<p class="q-feat-tag">Featured</p>' if ev.get("featured") and not ev.get("canceled") else ""}
   <p class="q-bigdate" style="color:{color}">{shape(ev, color, 36, True)}<span>{MON[d.month-1].title()} {d.day}</span></p>
   <h1 class="q-title">{E(ev["name"])}</h1>
   <p class="q-when">{E(when1)}<br><span>{E(when2)}</span></p>
+  </div>
   {where}
   <p class="q-desc">{E(ev["description"])}</p>
   {more}
@@ -330,6 +339,7 @@ def render_ministry_b(key, events):
   <h1 class="q-title">{E(label)}</h1>
   <p class="q-when"><span>Subscribe once. New dates show up on your calendar by themselves.</span></p>
   {f'<p class="q-meaning">{shape(key, m["deep"], 16)}{E(m["meaning"])}</p>' if m.get("meaning") else ""}
+  {f'<a class="q-pagelink" href="{E(m["page"])}" style="--c:{m["deep"]}"><span class="q-pagelink-t">About {E(label)}</span><span class="q-pagelink-u">{E(urllib.parse.urlparse(m["page"]).netloc.replace("www.", "") + urllib.parse.urlparse(m["page"]).path)} ↗</span></a>' if m.get("page") else ""}
   <div class="q-list">{"".join(row(e, dd, tt, t0, pages) for dd, tt, e in items) or '<p class="q-empty">Nothing on the calendar right now. Subscribe, and the next dates will show up on your calendar on their own.</p>'}</div>
 </main>
 <div class="q-actions">
