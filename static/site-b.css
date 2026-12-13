@@ -191,6 +191,7 @@ dialog .toast{bottom:24px}
 .q-flag-x{background:var(--red);color:var(--paper)}
 .q-row.is-canceled .q-title{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--muted)}
 .q-row.is-canceled .q-shape{opacity:.35}
+.q-row.is-postponed .q-title{text-decoration:none}
 .q-banner{margin:28px 0 -12px;padding:14px 16px;border-radius:12px;background:#E6E4DD;font-size:15px;line-height:1.45}
 .q-banner-x{background:var(--red);color:var(--paper)}
 .q-actions.is-canceled [data-quick],.q-actions.is-canceled .q-pick,.q-actions.is-canceled .q-subtle,.q-actions.is-canceled .q-red{display:none}

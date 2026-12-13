@@ -185,15 +185,16 @@ def finish(item, overrides=None):
     item["when_detail"] = "All day" if item.get("all_day") else times_line(times)
     return item
 
-CANCEL_RE = re.compile(r"^\s*cancell?ed\b\s*[:\-\u2013\u2014|]?\s*", re.I)
+STATUS_RE = re.compile(r"^\s*(cancell?ed|postponed)\b\s*[:\-\u2013\u2014|]?\s*", re.I)
 
-def cancel_prefix(name):
-    """Planning Center can only delete an event, not cancel it. To show a cancellation instead, staff put
-    "Canceled" as the first word of the event's name ("Canceled: Men's Breakfast", "CANCELED - Men's Breakfast").
-    Returns (the name without it, True), or (the name, False)."""
+def status_prefix(name):
+    """Planning Center can only delete an event, not cancel or postpone it. To show that instead, staff put
+    "Canceled" or "Postponed" as the first word of the event's name ("Canceled: Men's Breakfast",
+    "POSTPONED - Men's Breakfast"). Returns (the name without it, "canceled" / "postponed" / None)."""
     name = (name or "").strip()
-    rest = CANCEL_RE.sub("", name, count=1)
-    return (rest.strip(), True) if rest != name and rest.strip() else (name, False)
+    m = STATUS_RE.match(name)
+    if not m or not name[m.end():].strip(): return name, None
+    return name[m.end():].strip(), ("postponed" if m.group(1).lower() == "postponed" else "canceled")
 
 def shape(events, included, instances, site, groups=None):
     tag_names = {t["id"]: t["attributes"].get("name", "") for t in included if t["type"] == "Tag"}
@@ -226,14 +227,14 @@ def shape(events, included, instances, site, groups=None):
         rows = []
         for i in insts:
             ia = i["attributes"]
-            s, e = local(ia["starts_at"]), local(ia["ends_at"])
+            s, e = local(ia.get("published_starts_at") or ia["starts_at"]), local(ia.get("published_ends_at") or ia["ends_at"])  # Church Center times, not room setup
             rows.append({"start": s.strftime("%Y-%m-%d") if all_day else s.strftime("%Y-%m-%dT%H:%M"),
                          "end": (e + dt.timedelta(days=1)).strftime("%Y-%m-%d") if all_day else e.strftime("%Y-%m-%dT%H:%M"),
                          "_s": s, "_loc": ia.get("location") or ""})
         starts = [r["_s"] for r in rows]
         loc_raw = rows[0]["_loc"]
         name, _, addr = loc_raw.partition(" - ")
-        title, canceled_by_name = cancel_prefix(a["name"])
+        title, status = status_prefix(a["name"])
         slug = slugify(title)
         if slug in seen: slug = f"{slug}-{ev['id']}"
         seen.add(slug)
@@ -243,8 +244,10 @@ def shape(events, included, instances, site, groups=None):
                            location=name.strip() or loc_raw, address=addr.strip(),
                            also=[], pco_id=ev["id"], image_url=a.get("image_url"), registration_url=a.get("registration_url"))
         if all_day: item["all_day"] = True
-        if canceled_by_name or any(t.strip().lower() in ("canceled", "cancelled") for t in tags):
-            item["canceled"] = True
+        if status or any(t.strip().lower() in ("canceled", "cancelled") for t in tags):
+            item["canceled"] = True      # either way it isn't happening on that date
+        if status == "postponed":
+            item["postponed"] = True
         item["_starts"] = starts
         item["_had_summary"] = bool(item["summary"])
         out.append(item)

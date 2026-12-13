@@ -576,7 +576,7 @@ def vevents(ev):
         # The UID is tied to the date and time, so it stays the same on every rebuild (subscribed calendars
         # update in place instead of duplicating) and a moved time replaces the old entry.
         uid = f"{ev['slug']}-{s:%Y%m%dT%H%M}@yakimafoursquare.org"
-        name = ("Canceled: " if ev.get("canceled") else "") + ev["name"]
+        name = (("Postponed: " if ev.get("postponed") else "Canceled: ") if ev.get("canceled") else "") + ev["name"]
         lines = ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}", f"SUMMARY:{ics_escape(name)}"]
         if ev.get("all_day"):
             lines += [f"DTSTART;VALUE=DATE:{s:%Y%m%d}", f"DTEND;VALUE=DATE:{e:%Y%m%d}"]

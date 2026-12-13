@@ -153,7 +153,7 @@ def MORE(ui, invite_text=""):
     return ui
 
 def flag(ev):
-    if ev.get("canceled"): return '<span class="q-flag q-flag-x">Canceled</span>'
+    if ev.get("canceled"): return f'<span class="q-flag q-flag-x">{"Postponed" if ev.get("postponed") else "Canceled"}</span>'
     if ev.get("changed_on"): return '<span class="q-flag">Updated</span>'
     return ""
 
@@ -162,7 +162,7 @@ def row(ev, d, ts, t0, pages):
     rep = "Weekly" if ev.get("recurrence") else ("Monthly" if ev.get("pattern") else "")
     weekly = f' · <span class="q-weekly">{rep}</span>' if rep and not ev.get("canceled") else ""
     feat = ev.get("featured") and not ev.get("canceled")
-    return f'''<a class="q-row{" is-canceled" if ev.get("canceled") else ""}{" is-featured" if feat else ""}" href="{link_b(pages, ev["slug"])}" style="--c:{A.card_color(ev)}">
+    return f'''<a class="q-row{" is-canceled" if ev.get("canceled") else ""}{" is-postponed" if ev.get("postponed") else ""}{" is-featured" if feat else ""}" href="{link_b(pages, ev["slug"])}" style="--c:{A.card_color(ev)}">
   <span class="q-date"><span class="q-dow">{DOW[d.weekday()]}</span><span class="q-day">{d.day}</span><span class="q-mon">{MON[d.month-1]}</span></span>
   <span class="q-text"><span class="q-title">{shape(ev, A.card_color(ev), 14)}{E(ev["name"])}</span><span class="q-meta">{'<span class="q-feat-pill">Featured</span>' if feat else ""}{flag(ev)}{E(meta(ev, d, ts))}{weekly}</span></span>
 </a>'''
@@ -264,7 +264,7 @@ def render_event_b(ev, all_events):
     hidden_cal = "".join(f'<button class="q-hid" type="button" data-cal="{i}" hidden tabindex="-1" aria-hidden="true"></button>' for i in range(len(menus)))
     color = A.card_color(ev)
     if ev.get("canceled"):
-        banner = '<p class="q-banner q-banner-x"><strong>This event is canceled.</strong> If you added it to your calendar, it will update there too.</p>'
+        banner = f'<p class="q-banner q-banner-x"><strong>This event is {"postponed" if ev.get("postponed") else "canceled"}.</strong> If you added it to your calendar, it will update there too.</p>'
     elif ev.get("changed_on"):
         cd = A.dt.date.fromisoformat(ev["changed_on"])
         banner = f'<p class="q-banner"><strong>Updated {MONNAME[cd.month-1][:3]} {cd.day}.</strong> The time or place changed. Calendars that subscribed update on their own.</p>'

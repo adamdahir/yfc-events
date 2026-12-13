@@ -19,10 +19,29 @@ them to events.yakimafoursquare.org with GitHub Pages.
    `events` → `<github-username>.github.io`
 5. Run the **Publish events site** action once by hand (Actions tab → Run workflow).
 
+## Faster refresh (outside scheduler)
+
+GitHub runs the 15-minute schedule only every few hours, so a free scheduler (cron-job.org) starts the
+build every 15 minutes instead. It sends:
+
+    POST https://api.github.com/repos/adamdahir/yfc-events/actions/workflows/publish.yml/dispatches
+    Authorization: Bearer <token>
+    Accept: application/vnd.github+json
+    X-GitHub-Api-Version: 2022-11-28
+    Content-Type: application/json
+
+    {"ref":"main"}
+
+The token is a fine-grained GitHub token limited to this repository with one permission,
+Actions: Read and write. It can start or stop builds and nothing else. When it expires, make a new one
+the same way and paste it into the scheduler's Authorization header. The GitHub schedule stays on as a backup.
+
 ## What the team controls in Planning Center
 
 See the "YFC Events — Planning Center cheat sheet". In short: Church Center availability
 (Published or Featured), one Ministry tag, summary, description, times, registration URL.
+To show an event as canceled or postponed instead of deleting it, make "Canceled" or "Postponed" the first
+word of its name ("Canceled: Men's Breakfast"). The site drops the word from the title and labels the event.
 
 ## Files
 
