@@ -241,6 +241,11 @@ def occurrences(ev, start):
             s = parse(i["start"])
             if start <= s.date() < start + dt.timedelta(days=days):
                 out.setdefault(s.date(), []).append(s)
+        if ev.get("recurrence") and not out:        # a weekly series that starts later: show its first date
+            later = sorted(parse(i["start"]) for i in ev["instances"]
+                           if start <= parse(i["start"]).date() < start + dt.timedelta(days=ONEOFF_DAYS))
+            if later:
+                out[later[0].date()] = [s for s in later if s.date() == later[0].date()]
     return sorted(out.items())
 
 def services(ev):
