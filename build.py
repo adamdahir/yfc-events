@@ -286,7 +286,7 @@ def week_label(d, t0):
 def render_index(events):
     prefix = ""
     t0 = today()
-    feats = sorted([e for e in events if e.get("featured") and occurrences(e, t0)], key=lambda e: occurrences(e, t0)[0][0])
+    feats = sorted([e for e in events if e.get("featured") and occurrences(e, t0)], key=lambda e: (bool(ongoing_end(e, occurrences(e, t0)[0][0])), occurrences(e, t0)[0][0]))   # running offerings after dated events
     items = []
     for ev in events:
         for d, ts in occurrences(ev, t0):

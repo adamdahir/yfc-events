@@ -196,6 +196,7 @@ def render_index_b(events):
     items.sort(key=lambda x: (x[0], x[1][0]))
     live = [x for x in items if not x[2].get("canceled")] or items
     feat = [x for x in live if x[2].get("featured") and (x[0] - t0).days <= 21]
+    feat.sort(key=lambda x: bool(through(x[2], x[0])))   # an offering already running steps aside for a dated featured event (Christmas Eve before Gift to the World)
     first = feat[0] if feat else live[0]
     rest = [x for x in items if x is not first]
     d, ts, ev = first
