@@ -224,6 +224,17 @@ def times_line(ts, joiner=" & "):
         return joiner.join(fmt_time(t).rsplit(" ", 1)[0] for t in ts[:-1]) + joiner + fmt_time(ts[-1])
     return joiner.join(fmt_time(t) for t in ts)
 
+def ongoing_end(ev, d):
+    """A one-time event that started before day d and is still running on it (an offering open through
+    Dec 31, a camp's later days): the last day it runs. None otherwise."""
+    if ev.get("recurrence") or ev.get("pattern"): return None
+    for i in ev["instances"]:
+        s, e = parse(i["start"]), parse(i["end"])
+        if e - s <= dt.timedelta(days=1): continue          # a late night or a single all-day date isn't a run of days
+        if s.date() <= d and e > dt.datetime.combine(d, dt.time()):
+            return e.date() - dt.timedelta(days=1) if e.time() == dt.time() else e.date()
+    return None
+
 def occurrences(ev, start):
     """[(date, [start datetimes])] within the display window."""
     out = {}
@@ -241,6 +252,9 @@ def occurrences(ev, start):
             s = parse(i["start"])
             if start <= s.date() < start + dt.timedelta(days=days):
                 out.setdefault(s.date(), []).append(s)
+        if not ev.get("recurrence") and start not in out and ongoing_end(ev, start):   # started earlier, still running: list it today
+            s0 = min(parse(i["start"]) for i in ev["instances"] if parse(i["start"]).date() < start)
+            out[start] = [dt.datetime.combine(start, s0.time())]
         if ev.get("recurrence") and not out:        # a weekly series that starts later: show its first date
             later = sorted(parse(i["start"]) for i in ev["instances"]
                            if start <= parse(i["start"]).date() < start + dt.timedelta(days=ONEOFF_DAYS))

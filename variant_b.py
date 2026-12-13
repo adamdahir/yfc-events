@@ -28,7 +28,16 @@ def next_info(ev, t0):
         return None, []
     return occ[0]
 
+def through(ev, d, long=False):
+    """'Through Thu, Dec 31' for an event that started earlier and is still running on day d."""
+    end = A.ongoing_end(ev, d)
+    if not end: return ""
+    return (f"Through {DAYNAME[end.weekday()]}, {MONNAME[end.month-1]} {end.day}" if long
+            else f"Through {DAYNAME[end.weekday()][:3]}, {MONNAME[end.month-1][:3]} {end.day}")
+
 def when_text(ev, d, ts):
+    if through(ev, d):
+        return through(ev, d)
     if ev.get("all_day"):
         return "All day"
     if ev.get("recurrence") or ev.get("pattern"):
@@ -244,6 +253,9 @@ def render_event_b(ev, all_events):
     elif ev.get("pattern"):
         when1 = f"{ev['pattern']} · {when_text(ev, d, ts)}"
         when2 = f"Next: {rel_day(d, t0)}"
+    elif through(ev, d):
+        st = A.first_start(ev).date()
+        when1 = through(ev, d, long=True); when2 = f"Started {DAYNAME[st.weekday()][:3]}, {MONNAME[st.month-1][:3]} {st.day}"
     elif ev.get("all_day"):
         when1 = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day}"; when2 = "All day"
     else:
@@ -281,6 +293,8 @@ def render_event_b(ev, all_events):
     url = f"{A.SITE_URL}/{ev['slug']}" if A.SITE_URL else ""
     if ev.get("recurrence"):
         inv_when = f"{DAYNAME[d.weekday()]}s, {when_text(ev, d, ts)}"
+    elif through(ev, d):
+        inv_when = "Any day " + through(ev, d, long=True)[0].lower() + through(ev, d, long=True)[1:]
     elif ev.get("all_day"):
         inv_when = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day}"
     else:
@@ -393,12 +407,15 @@ def caption(ev, d, ts, link):
     first = flat(ev["description"]).split(". ")[0].rstrip(".") + "."
     where = "" if place(ev) == SITE_NAME else f" · {place(ev)}"
     when = (f"Every {DAYNAME[d.weekday()]} · {when_text(ev, d, ts)}" if ev.get("recurrence")
+            else through(ev, d, long=True) if through(ev, d)
             else f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day} · {when_text(ev, d, ts)}")
     return f"{ev['name']}\n{when}{where}\n\n{first}\n\nDetails and add it to your calendar: {link}"
 
 def kit_card(ev, d, ts, assets, extra=""):
     link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
-    inv_when = f"{DAYNAME[d.weekday()]}s, {when_text(ev, d, ts)}" if ev.get("recurrence") else f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day} at {when_text(ev, d, ts)}"
+    inv_when = (f"{DAYNAME[d.weekday()]}s, {when_text(ev, d, ts)}" if ev.get("recurrence")
+                else "Any day " + through(ev, d, long=True)[0].lower() + through(ev, d, long=True)[1:] if through(ev, d)
+                else f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day} at {when_text(ev, d, ts)}")
     invite = f"Want to come with me to {ev['name']}? {inv_when}. Here are the details: {link}"
     story_note = "Dates list" if ev.get("recurrence") else "Story"
     return f'''<article class="k-card{" is-canceled" if ev.get("canceled") else ""}">
