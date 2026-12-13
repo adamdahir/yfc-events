@@ -198,7 +198,7 @@ def render_index_b(events):
     feat = [x for x in live if x[2].get("featured") and (x[0] - t0).days <= 21]
     feat.sort(key=lambda x: bool(through(x[2], x[0])))   # an offering already running steps aside for a dated featured event (Christmas Eve before Gift to the World)
     first = feat[0] if feat else live[0]
-    rest = [x for x in items if x is not first]
+    rest = items                                    # the featured event keeps its own date in the list too (Adam, Dec 13)
     d, ts, ev = first
     label = ("Featured · " if feat else "Up next · ") + rel_day(d, t0)
     return f'''<!doctype html><html lang="en"><head>
