@@ -185,6 +185,16 @@ def finish(item, overrides=None):
     item["when_detail"] = "All day" if item.get("all_day") else times_line(times)
     return item
 
+CANCEL_RE = re.compile(r"^\s*cancell?ed\b\s*[:\-\u2013\u2014|]?\s*", re.I)
+
+def cancel_prefix(name):
+    """Planning Center can only delete an event, not cancel it. To show a cancellation instead, staff put
+    "Canceled" as the first word of the event's name ("Canceled: Men's Breakfast", "CANCELED - Men's Breakfast").
+    Returns (the name without it, True), or (the name, False)."""
+    name = (name or "").strip()
+    rest = CANCEL_RE.sub("", name, count=1)
+    return (rest.strip(), True) if rest != name and rest.strip() else (name, False)
+
 def shape(events, included, instances, site, groups=None):
     tag_names = {t["id"]: t["attributes"].get("name", "") for t in included if t["type"] == "Tag"}
     keys = {k.lower(): k for k in site["ministries"]}
@@ -223,16 +233,17 @@ def shape(events, included, instances, site, groups=None):
         starts = [r["_s"] for r in rows]
         loc_raw = rows[0]["_loc"]
         name, _, addr = loc_raw.partition(" - ")
-        slug = slugify(a["name"])
+        title, canceled_by_name = cancel_prefix(a["name"])
+        slug = slugify(title)
         if slug in seen: slug = f"{slug}-{ev['id']}"
         seen.add(slug)
-        item = OrderedDict(slug=slug, name=a["name"].strip(), ministry=ministry, featured=bool(a.get("featured")),
+        item = OrderedDict(slug=slug, name=title, ministry=ministry, featured=bool(a.get("featured")),
                            summary=(a.get("summary") or "").strip(), description=text_from_html(a.get("description")) or (a.get("summary") or "").strip(),
                            instances=[{"start": r["start"], "end": r["end"]} for r in rows],
                            location=name.strip() or loc_raw, address=addr.strip(),
                            also=[], pco_id=ev["id"], image_url=a.get("image_url"), registration_url=a.get("registration_url"))
         if all_day: item["all_day"] = True
-        if any(t.strip().lower() in ("canceled", "cancelled") for t in tags):
+        if canceled_by_name or any(t.strip().lower() in ("canceled", "cancelled") for t in tags):
             item["canceled"] = True
         item["_starts"] = starts
         item["_had_summary"] = bool(item["summary"])
