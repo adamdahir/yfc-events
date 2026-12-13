@@ -209,7 +209,7 @@ def feature_rail(feats, prefix):
 DAYNAME = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
 MONNAME = ["January","February","March","April","May","June","July","August","September","October","November","December"]
 RECUR_DAYS = 14     # recurring events: show the next two weeks
-ONEOFF_DAYS = 60    # one-time events: show the next two months
+ONEOFF_DAYS = 90    # one-time and monthly events: show the next three months
 
 def today():
     return dt.datetime.now(dt.timezone(dt.timedelta(hours=-8))).date() if not os.environ.get("TODAY") else dt.date.fromisoformat(os.environ["TODAY"])
