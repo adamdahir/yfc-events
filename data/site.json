@@ -158,7 +158,8 @@
       "Christmas Eve",
       "Gift to the World",
       "Church @ Home",
-      "Church at Home"
+      "Church at Home",
+      "Vision Sunday"
     ]
   },
   "themes": {
@@ -239,6 +240,126 @@
       "color": "#2B5A46",
       "tiles": [],
       "title": "Church {at home.}"
+    },
+    "vision-sunday": {
+      "match": [
+        "Vision Sunday"
+      ],
+      "brand_2027_only": true,
+      "bg": "#4E4A20",
+      "panel": "#4E4A20",
+      "ink": "#EDE2D5",
+      "accent": "#C49C40",
+      "label": "#C49C40",
+      "sq": "#A5412A",
+      "color": "#4E4A20",
+      "title": "{vision} Sunday",
+      "tiles": [
+        "#A5412A solid -",
+        "#4E4A20 solid -",
+        "#899380 solid -",
+        "#543C28 solid -",
+        "#899380 solid -",
+        "#C49C40 solid -",
+        "#363818 solid -",
+        "#C49C40 solid -",
+        "#363818 solid -",
+        "#543C28 solid -",
+        "#A5412A solid -",
+        "#899380 solid -",
+        "#C49C40 solid -",
+        "#543C28 solid -",
+        "#4E4A20 solid -",
+        "#A5412A solid -"
+      ]
+    }
+  },
+  "brand_2027": {
+    "_note": "The 2027 vision brand. Switches on by itself on the morning of Sunday Jan 3, 2027 (set BRAND=2027 to preview it, BRAND=2026 to hold it back).",
+    "starts": "2027-01-03",
+    "palette": {
+      "paper": "#EDE2D5",
+      "ink": "#24250F",
+      "muted": "#6A6550",
+      "rule": "#D8CCBB",
+      "accent": "#A5412A",
+      "olive": "#4E4A20",
+      "olive_dark": "#363818",
+      "forest": "#3C4E34",
+      "mustard": "#B98E3A",
+      "brick": "#A5412A",
+      "sage": "#899380",
+      "brown": "#543C28"
+    },
+    "card_colors": [
+      "#4E4A20",
+      "#363818",
+      "#3C4E34",
+      "#A5412A",
+      "#543C28",
+      "#5E6A55"
+    ],
+    "ministries": {
+      "sundays": {
+        "tint": "#E3DCC6",
+        "label_color": "#4E4A20",
+        "ink": "#2B290F",
+        "deep": "#4E4A20"
+      },
+      "young-adults": {
+        "tint": "#DDE2D3",
+        "label_color": "#3C4E34",
+        "ink": "#1F2A1B",
+        "deep": "#3C4E34"
+      },
+      "youth": {
+        "tint": "#EED6CC",
+        "label_color": "#A5412A",
+        "ink": "#5A2215",
+        "deep": "#A5412A"
+      },
+      "recovery": {
+        "tint": "#EFE1C3",
+        "label_color": "#8E6A24",
+        "ink": "#4A3711",
+        "deep": "#8E6A24"
+      },
+      "care": {
+        "tint": "#E0E3DA",
+        "label_color": "#5E6A55",
+        "ink": "#2F362A",
+        "deep": "#5E6A55"
+      },
+      "55-north": {
+        "tint": "#E5DACF",
+        "label_color": "#543C28",
+        "ink": "#2C1F14",
+        "deep": "#543C28"
+      },
+      "mens": {
+        "tint": "#DEDCCB",
+        "label_color": "#363818",
+        "ink": "#1C1D0C",
+        "deep": "#363818"
+      },
+      "womens": {
+        "tint": "#EDDCD2",
+        "label_color": "#8A4B30",
+        "ink": "#4A2618",
+        "deep": "#8A4B30"
+      },
+      "general": {
+        "tint": "#DEDCCB",
+        "label_color": "#363818",
+        "ink": "#1C1D0C",
+        "deep": "#363818"
+      },
+      "special": {
+        "tint": "#EED6CC",
+        "label_color": "#A5412A",
+        "ink": "#5A2215",
+        "deep": "#A5412A"
+      }
     }
   }
 }
