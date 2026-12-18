@@ -3,6 +3,10 @@
 @font-face{font-family:'Inter Tight';font-weight:500;font-display:swap;src:url(fonts/inter-tight-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Inter Tight';font-weight:600;font-display:swap;src:url(fonts/inter-tight-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Inter Tight';font-weight:700;font-display:swap;src:url(fonts/inter-tight-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:400;font-display:swap;src:url(fonts/poppins-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:500;font-display:swap;src:url(fonts/poppins-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:600;font-display:swap;src:url(fonts/poppins-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:700;font-display:swap;src:url(fonts/poppins-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'Plex Mono';font-weight:500;font-display:swap;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
 :root{--paper:#F2F1EC;--ink:#111;--muted:#64645F;--rule:#DEDCD5;--red:#C8341A;--pad:24px}
 *{box-sizing:border-box}
@@ -195,6 +199,7 @@ dialog .toast{bottom:24px}
 .q-flag{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:6px;background:#E6E4DD;color:var(--ink);font-size:12px;font-weight:600}
 .q-flag-x{background:var(--red);color:var(--paper)}
 .q-row.is-canceled .q-title{text-decoration:line-through;text-decoration-thickness:1.5px;color:var(--muted)}
+.q-row.is-postponed .q-title{text-decoration:none}
 .q-row.is-canceled .q-shape{opacity:.35}
 .q-banner{margin:28px 0 -12px;padding:14px 16px;border-radius:12px;background:#E6E4DD;font-size:15px;line-height:1.45}
 .q-banner-x{background:var(--red);color:var(--paper)}
@@ -256,3 +261,7 @@ dialog .toast{bottom:24px}
   .xt-row .xb:nth-child(n+5){display:block}
   .xt-panel{padding:34px 36px 36px}
 }
+
+/* 2027: the vision line at the foot of the home page */
+.q-vision{grid-column:1 / -1;margin:56px 0 8px;padding-top:28px;border-top:1px solid var(--rule);font-size:clamp(22px,5.4vw,34px);line-height:1.1;font-weight:700;letter-spacing:-.03em;text-transform:uppercase;max-width:22ch}
+.q-vision span{display:block;margin-bottom:12px;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
