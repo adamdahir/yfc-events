@@ -667,7 +667,9 @@ def calendar(evs, name):
                         VTZ.replace("\n", "\r\n"), fold(body), "END:VCALENDAR"]) + "\r\n"
 
 # ---------- share images ----------
-FONT_CSS = """@font-face{font-family:'Poppins';font-weight:500;src:url(FONTS/poppins-latin-500-normal.woff2)}
+FONT_CSS = """@font-face{font-family:'Poppins';font-weight:300;src:url(FONTS/poppins-latin-300-normal.woff2)}
+@font-face{font-family:'Poppins';font-weight:800;src:url(FONTS/poppins-latin-800-normal.woff2)}
+@font-face{font-family:'Poppins';font-weight:500;src:url(FONTS/poppins-latin-500-normal.woff2)}
 @font-face{font-family:'Poppins';font-weight:600;src:url(FONTS/poppins-latin-600-normal.woff2)}
 @font-face{font-family:'Poppins';font-weight:700;src:url(FONTS/poppins-latin-700-normal.woff2)}
 @font-face{font-family:'Inter Tight';font-weight:500;src:url(FONTS/inter-tight-latin-500-normal.woff2)}
@@ -746,7 +748,66 @@ def theme_times(ev):
     ampm = {fmt_time(t).rsplit(" ", 1)[1] for t in ts}
     return nums, (fmt_time(ts[0]).rsplit(" ", 1)[1] if len(ampm) == 1 else "")
 
+
+# ---- 2027 vision styles, taken from the comps: "wall" (the foyer vision wall) and "gradient" (the blurred field) ----
+def _hex_light(c): return sum(int(c[i:i+2], 16) for i in (1, 3, 5)) > 450
+
+def vision_block(ev, th, scale, kind):
+    """The vision look at a given size. kind: head | og | story. Returns inner HTML for a positioned box."""
+    nums, ampm = theme_times(ev)
+    d0 = parse(ev["instances"][0]["start"])
+    when = f'{DAYNAME[d0.weekday()].upper()} · {MONNAME[d0.month-1].upper()} {d0.day}'
+    times = " & ".join(nums) + (f" {ampm}" if ampm else "")
+    st = th.get("style")
+    k = scale
+    if st == "wall":
+        return f"""<div style="position:relative;width:100%;height:100%;background:{th['bg']};color:{th['ink']};overflow:hidden">
+ <div style="position:absolute;left:{th['_sql']};top:{th['_sqt']};width:{th['_sqw']};aspect-ratio:1;background:{th['accent']}"></div>
+ <div style="position:absolute;left:{9 if kind!='head' else 8}%;right:6%;top:{24 if kind!='story' else 34}%;">
+  <div style="font-weight:800;letter-spacing:-.04em;line-height:.8;font-size:{th['_h']}px">vision</div>
+  <div style="margin-top:{th['_g']}px;font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1.02;font-size:{th['_s']}px;max-width:{th['_w']}">{E(th.get('statement',''))}</div>
+ </div>
+ <div style="position:absolute;left:{9 if kind!='head' else 8}%;bottom:{th['_b']}px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:{th['_m']}px;line-height:1.35">{E(ev['name'])}<br><span style="color:{th['accent']}">{when} · {E(times)}</span></div>
+</div>"""
+    # gradient
+    return f"""<div style="position:relative;width:100%;height:100%;overflow:hidden;background:#B7AB92;color:#F4EEE4">
+ <div style="position:absolute;inset:-20%;background:
+   radial-gradient(38% 42% at 22% 78%, #0F2A1C 0%, rgba(15,42,28,0) 70%),
+   radial-gradient(40% 44% at 34% 62%, #3E6B2E 0%, rgba(62,107,46,0) 72%),
+   radial-gradient(30% 30% at 52% 70%, #B7A33E 0%, rgba(183,163,62,0) 70%),
+   radial-gradient(40% 36% at 86% 92%, #C4923A 0%, rgba(196,146,58,0) 70%),
+   radial-gradient(36% 36% at 80% 64%, #3B4A3F 0%, rgba(59,74,63,0) 70%);filter:blur({th['_blur']}px)"></div>
+ <div style="position:absolute;inset:0;background:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22><filter id=%22n%22><feTurbulence baseFrequency=%22.9%22 numOctaves=%222%22/></filter><rect width=%22160%22 height=%22160%22 filter=%22url(%23n)%22 opacity=%22.16%22/></svg>')"></div>
+ <div style="display:{th.get('_side','block')};position:absolute;left:{th['_side_l']};bottom:{th['_b']}px;transform:rotate(-90deg);transform-origin:left bottom;width:max-content;font-weight:300;font-size:{th.get('_sm', th['_m']*1.05):.0f}px;line-height:1.05;translate:{th['_m']*2.4:.0f}px 0">{E(th.get('side',''))}</div>
+ <div style="position:absolute;left:{th['_hl']};right:{th['_r']};bottom:{th['_b']}px;text-align:left">
+  <div style="font-weight:700;text-transform:uppercase;letter-spacing:-.01em;line-height:1.02;font-size:{th['_h']}px">{E(ev['name']).replace(' ', '<br>', 1)}</div>
+  <div style="margin-top:{th['_g']}px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:{th['_m']}px">{when} · {E(times)}</div>
+ </div>
+</div>"""
+
+def _vision_sizes(th, kind):
+    t = dict(th)
+    wall = th.get("style") == "wall"
+    if kind == "og":
+        t.update(_h=190 if wall else 120, _s=36, _w="15ch", _g=22, _b=54, _m=22, _sm=16, _r="64px", _hl="150px", _side_l="64px", _blur=40,
+                 _sql="27%", _sqt="10%", _sqw="24%")
+    elif kind == "story":
+        t.update(_h=250 if wall else 168, _s=54, _w="14ch", _g=34, _b=120, _m=30, _r="60px", _hl="150px", _side_l="72px", _blur=60,
+                 _sql="40%", _sqt="27%", _sqw="46%")
+    return t
+
+def vision_og_html(ev, fonts, th):
+    t = _vision_sizes(th, "og")
+    return f"""<html><head><style>{FONT_CSS.replace('FONTS', fonts)}</style></head><body style="font-family:'Poppins'">
+<div style="width:1200px;height:630px">{vision_block(ev, t, 1, "og")}</div></body></html>"""
+
+def vision_story_html(ev, fonts, th):
+    t = _vision_sizes(th, "story")
+    return f"""<html><head><style>{FONT_CSS.replace('FONTS', fonts)}</style></head><body style="font-family:'Poppins'">
+<div style="width:1080px;height:1920px">{vision_block(ev, t, 1, "story")}</div></body></html>"""
+
 def themed_og_html(ev, fonts, th):
+    if th.get("style") in ("wall", "gradient"): return vision_og_html(ev, fonts, th)
     d0 = parse(ev["instances"][0]["start"])
     nums, ampm = theme_times(ev)
     times = ' <span style="font-size:34px;color:VAR">and</span> '.replace("VAR", th["accent"]).join(nums)
@@ -823,6 +884,7 @@ def dates_story_html(ev, fonts, logo):
 </div></body></html>"""
 
 def themed_story_html(ev, fonts, th):
+    if th.get("style") in ("wall", "gradient"): return vision_story_html(ev, fonts, th)
     d0 = parse(ev["instances"][0]["start"])
     nums, ampm = theme_times(ev)
     times = f' <span style="font-size:60px;color:{th["accent"]}">and</span> '.join(nums)

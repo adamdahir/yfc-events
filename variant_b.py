@@ -229,6 +229,11 @@ def render_index_b(events):
 def themed_head(ev, d):
     """The event's own page design, carried over: its palette, its tiles, its type."""
     th = A.theme_of(ev)
+    if th.get("style") in ("wall", "gradient"):
+        wall = th["style"] == "wall"
+        t = dict(th, _h=96 if wall else 50, _s=21, _w="15ch", _g=14, _b=24, _m=12, _r="22px", _hl="22px", _side="none", _side_l="22px", _blur=22,
+                 _sql="36%", _sqt="20%", _sqw="32%")
+        return f'<div class="xt-vision xt-vision-{th["style"]}">{A.vision_block(ev, t, 1, "head")}</div>'
     nums, ampm = A.theme_times(ev)
     times = f' <span class="xt-and">and</span> '.join(E(n) for n in nums) + (f' <span class="xt-ampm">{ampm}</span>' if ampm else "")
     name = A.theme_title(ev, th, 'class="xt-acc"')
