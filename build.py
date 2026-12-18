@@ -295,7 +295,21 @@ def occurrences(ev, start):
                            if start <= parse(i["start"]).date() < start + dt.timedelta(days=ONEOFF_DAYS))
             if later:
                 out[later[0].date()] = [s for s in later if s.date() == later[0].date()]
+    if ev.get("recurrence") and not ev.get("featured"):   # a featured event in the same slot takes its place that day
+        for d in list(out):
+            if out[d] and all((d, t.time()) in _featured_slots() for t in out[d]): del out[d]
     return sorted(out.items())
+
+_slots = None
+def _featured_slots():
+    """(date, start time) of every featured one-time event — Vision Sunday at 9:00 and 10:30, say.
+    A weekly event at the same date and times (the regular Sunday service) is left out of the list that day."""
+    global _slots
+    if _slots is None:
+        _slots = {(parse(i["start"]).date(), parse(i["start"]).time())
+                  for e in data["events"] if e.get("featured") and not e.get("recurrence") and not e.get("all_day")
+                  for i in e["instances"]}
+    return _slots
 
 def services(ev):
     """Instances grouped by service time when an event has more than one start time on the same day
