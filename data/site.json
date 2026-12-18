@@ -246,32 +246,16 @@
         "Vision Sunday"
       ],
       "brand_2027_only": true,
-      "bg": "#4E4A20",
-      "panel": "#4E4A20",
+      "bg": "#363818",
+      "panel": "#363818",
       "ink": "#EDE2D5",
-      "accent": "#C49C40",
+      "accent": "#B98E3A",
       "label": "#C49C40",
       "sq": "#A5412A",
       "color": "#4E4A20",
-      "title": "{vision} Sunday",
-      "tiles": [
-        "#A5412A solid -",
-        "#4E4A20 solid -",
-        "#899380 solid -",
-        "#543C28 solid -",
-        "#899380 solid -",
-        "#C49C40 solid -",
-        "#363818 solid -",
-        "#C49C40 solid -",
-        "#363818 solid -",
-        "#543C28 solid -",
-        "#A5412A solid -",
-        "#899380 solid -",
-        "#C49C40 solid -",
-        "#543C28 solid -",
-        "#4E4A20 solid -",
-        "#A5412A solid -"
-      ]
+      "style": "gradient",
+      "statement": "That all of Yakima would know Christ and make him known",
+      "side": "inviting people wherever we go into the life-changing presence of Jesus"
     }
   },
   "brand_2027": {
