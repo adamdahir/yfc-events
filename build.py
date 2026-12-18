@@ -65,6 +65,35 @@ class Ministries(dict):
 
 MIN = Ministries(data["ministries"])
 
+# ---- 2027 vision brand: switches on by itself the morning of Sunday Jan 3, 2027 ----
+B27 = data.get("brand_2027") or {}
+def _brand27():
+    flag = os.environ.get("BRAND")
+    if flag in ("2026", "2027"): return flag == "2027" and bool(B27)
+    if not B27: return False
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=-8))).date() if not os.environ.get("TODAY") else dt.date.fromisoformat(os.environ["TODAY"])
+    return now >= dt.date.fromisoformat(B27["starts"])
+BRAND27 = _brand27()
+if BRAND27:
+    for k, v in B27.get("ministries", {}).items():
+        if k in MIN: MIN[k].update(v)
+PAPER_HEX = B27["palette"]["paper"] if BRAND27 else "#F2F1EC"
+
+def brand(text):
+    """Re-skin CSS or a share-card document in the 2027 palette and type, when it is live."""
+    if not BRAND27: return text
+    P = B27["palette"]
+    for a, b in (("#F2F1EC", P["paper"]), ("#f2f1ec", P["paper"]), ("rgba(242,241,236", "rgba(237,226,213"),
+                 ("--ink:#111", "--ink:" + P["ink"]), ("color:#111", "color:" + P["ink"]),
+                 ("--muted:#64645F", "--muted:" + P["muted"]), ("--rule:#DEDCD5", "--rule:" + P["rule"]),
+                 ("--red:#C8341A", "--red:" + P["accent"]), ("#C8341A", P["accent"]),
+                 ):
+        text = text.replace(a, b)
+    # swap the type family where it is used, not where the Inter Tight files are declared
+    text = text.replace("font-family:'Inter Tight';font-weight", "\x00FACE\x00")
+    text = text.replace("'Inter Tight'", "'Poppins'").replace("\x00FACE\x00", "font-family:'Inter Tight';font-weight")
+    return text
+
 def shape_svg(key, color, size, cls=""):
     name = MIN[key].get("shape", "sun")
     return (f'<svg class="q-shape s-{name} {cls}" width="{size}" height="{size}" viewBox="0 0 24 24" fill="{color}" '
@@ -141,8 +170,14 @@ def card_color(ev):
             except Exception as e:
                 print("color: could not read", src, e); _colors[src] = None
         if _colors[src]:
-            return _colors[src]
+            return snap(_colors[src]) if BRAND27 else _colors[src]
     return MIN[ev["ministry"]]["deep"]
+
+def snap(hexc):
+    """2027: an artwork color becomes the nearest color of the brand palette."""
+    h = lambda c: tuple(int(c[i:i+2], 16) for i in (1, 3, 5))
+    r = h(hexc)
+    return min(B27["card_colors"], key=lambda c: sum((a - b) ** 2 for a, b in zip(h(c), r)))
 
 def first_start(ev):
     return parse(ev["instances"][0]["start"])
@@ -178,7 +213,7 @@ def head(title, desc, prefix, slug=None):
         f'<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">',
         f'<meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
         f'<meta property="og:url" content="{url}"><meta name="twitter:card" content="summary_large_image">',
-        f'<meta name="theme-color" content="#F2F1EC">',
+        f'<meta name="theme-color" content="{PAPER_HEX}">',
         f'<link rel="icon" href="{prefix}static/img/icon.png"><link rel="apple-touch-icon" href="{prefix}static/img/icon.png">',
         f'<link rel="preload" href="{prefix}static/fonts/inter-tight-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>',
         f'<link rel="stylesheet" href="{prefix}static/site.css">',
@@ -632,7 +667,10 @@ def calendar(evs, name):
                         VTZ.replace("\n", "\r\n"), fold(body), "END:VCALENDAR"]) + "\r\n"
 
 # ---------- share images ----------
-FONT_CSS = """@font-face{font-family:'Inter Tight';font-weight:500;src:url(FONTS/inter-tight-latin-500-normal.woff2)}
+FONT_CSS = """@font-face{font-family:'Poppins';font-weight:500;src:url(FONTS/poppins-latin-500-normal.woff2)}
+@font-face{font-family:'Poppins';font-weight:600;src:url(FONTS/poppins-latin-600-normal.woff2)}
+@font-face{font-family:'Poppins';font-weight:700;src:url(FONTS/poppins-latin-700-normal.woff2)}
+@font-face{font-family:'Inter Tight';font-weight:500;src:url(FONTS/inter-tight-latin-500-normal.woff2)}
 @font-face{font-family:'Inter Tight';font-weight:600;src:url(FONTS/inter-tight-latin-600-normal.woff2)}
 @font-face{font-family:'Inter Tight';font-weight:700;src:url(FONTS/inter-tight-latin-700-normal.woff2)}
 @font-face{font-family:'Plex';font-weight:500;src:url(FONTS/ibm-plex-mono-latin-500-normal.woff2)}
@@ -652,6 +690,7 @@ TILE_CSS = """
 .xt .xm-terra{--x-m:var(--x-terra)}.xt .xm-forest{--x-m:var(--x-forest)}.xt .xm-clay{--x-m:var(--x-clay)}.xt .xm-cream{--x-m:var(--x-cream)}.xt .xm-gold{--x-m:var(--x-gold)}.xt .xm-moss{--x-m:var(--x-moss)}
 .xt .xb{position:relative;overflow:hidden;aspect-ratio:1/1}
 .xt .xb::before{content:"";position:absolute;inset:0}
+.xt .xb-solid::before{display:none}
 .xt .xb-qc::before{background:var(--x-m);border-radius:0 100% 0 0}.xt .xb-qc.xr1::before{border-radius:0 0 100% 0}.xt .xb-qc.xr2::before{border-radius:100% 0 0 0}.xt .xb-qc.xr3::before{border-radius:0 0 0 100%}
 .xt .xb-hc::before{background:var(--x-m);border-radius:100% 100% 0 0}.xt .xb-hc.xr1::before{border-radius:0 100% 100% 0}.xt .xb-hc.xr2::before{border-radius:0 0 100% 100%}.xt .xb-hc.xr3::before{border-radius:100% 0 0 100%}
 .xt .xb-leaf::before{background:radial-gradient(circle at 0% 0%,var(--x-m) 0,var(--x-m) 50%,transparent 50.5%),radial-gradient(circle at 100% 100%,var(--x-m) 0,var(--x-m) 50%,transparent 50.5%)}
@@ -678,12 +717,16 @@ TILE_MOTION = """
 """
 
 def theme_of(ev):
-    return data.get("themes", {}).get(ev.get("theme") or "") if ev.get("theme") else None
+    th = data.get("themes", {}).get(ev.get("theme") or "") if ev.get("theme") else None
+    if th and th.get("brand_2027_only") and not BRAND27: return None   # no early reveal of the 2027 look
+    return th
 
 def tiles_html(cells):
     out = []
     for c in cells:
         f, sh, mk, *r = c.split()
+        if f.startswith("#"):   # a plain color block, as in the 2027 brand grid
+            out.append(f'<div class="xb xb-{sh}" style="background:{f}"></div>'); continue
         out.append(f'<div class="xb xf-{f} xb-{sh} xm-{mk}{" x" + r[0] if r else ""}"></div>')
     return "".join(out)
 
@@ -707,7 +750,7 @@ def themed_og_html(ev, fonts, th):
     d0 = parse(ev["instances"][0]["start"])
     nums, ampm = theme_times(ev)
     times = ' <span style="font-size:34px;color:VAR">and</span> '.replace("VAR", th["accent"]).join(nums)
-    dark = th["ink"].upper() in ("#EDE4D6", "#EFEDE7", "#F2F1EC")
+    dark = sum(int(th["ink"][i:i+2], 16) for i in (1, 3, 5)) > 450   # light text means a dark panel
     logo = (ROOT / ("static/img/logo-inverted.png" if dark else "static/img/logo-ink.png")).resolve().as_uri()
     name = theme_title(ev, th, f'style="color:{th["accent"]}"')
     grid = (f'<div class="xt" style="width:630px;height:630px;display:grid;grid-template-columns:repeat(4,1fr)">{tiles_html(th["tiles"][:16])}</div>'
@@ -783,13 +826,13 @@ def themed_story_html(ev, fonts, th):
     d0 = parse(ev["instances"][0]["start"])
     nums, ampm = theme_times(ev)
     times = f' <span style="font-size:60px;color:{th["accent"]}">and</span> '.join(nums)
-    dark = th["ink"].upper() in ("#EDE4D6", "#EFEDE7", "#F2F1EC")
+    dark = sum(int(th["ink"][i:i+2], 16) for i in (1, 3, 5)) > 450   # light text means a dark panel
     logo = (ROOT / ("static/img/logo-inverted.png" if dark else "static/img/logo-ink.png")).resolve().as_uri()
     t = th.get("tiles", [])
     row = lambda cells: f'<div class="xt" style="display:grid;grid-template-columns:repeat(4,1fr);width:1080px">{tiles_html(cells)}</div>'
-    top = row(t[:8]) if t else ""
+    top = row(t[:4]) if t else ""
     dot = "" if t else f'<div style="position:absolute;right:84px;top:84px;width:300px;height:300px;border-radius:50%;background:{th["accent"]}"></div>'
-    bot = row(t[8:16]) if t else ""
+    bot = row(t[8:12]) if t else ""
     return f"""<html><head><style>{FONT_CSS.replace('FONTS', fonts)}{TILE_CSS}</style></head><body>
 <div style="width:1080px;height:1920px;display:flex;flex-direction:column;background:{th['bg']}">
  {top}
@@ -977,7 +1020,7 @@ def render_images(evs):
         b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH", "/usr/bin/google-chrome"))
         pg = b.new_page()
         for i, (doc, out, w, h) in enumerate(jobs):
-            f = tmp / f"{i}.html"; f.write_text(doc)
+            f = tmp / f"{i}.html"; f.write_text(brand(doc))
             pg.set_viewport_size({"width": w, "height": h})
             pg.goto(f.as_uri()); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(150)
             pg.screenshot(path=str(out), clip={"x": 0, "y": 0, "width": w, "height": h})
@@ -988,6 +1031,9 @@ def main():
     if DIST.exists(): shutil.rmtree(DIST)
     DIST.mkdir()
     shutil.copytree(ROOT / "static", DIST / "static")
+    for css in ("site-b.css", "site.css"):
+        f = DIST / "static" / css
+        if f.exists(): f.write_text(brand(f.read_text()))
     from PIL import Image
     for name in ("logo-ink.png",):
         im = Image.open(DIST / "static/img" / name); im.thumbnail((400, 400)); im.save(DIST / "static/img" / name, optimize=True)

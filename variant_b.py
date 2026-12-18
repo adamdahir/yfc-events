@@ -60,7 +60,7 @@ def meta(ev, d, ts):
 
 import hashlib
 # The stylesheet's address changes whenever its contents do, so browsers never mix new pages with an old cached style.
-CSS_V = hashlib.sha1((A.ROOT / "static/site-b.css").read_bytes()).hexdigest()[:8]
+CSS_V = hashlib.sha1(A.brand((A.ROOT / "static/site-b.css").read_text()).encode()).hexdigest()[:8]
 
 def flat(text):
     """Planning Center line breaks as sentences, for previews and captions: 'times are 2pm & 4pm\nInvite' -> '... 4pm. Invite'."""
@@ -219,7 +219,7 @@ def render_index_b(events):
 <section class="q-upcoming">
 <p class="q-label q-label-list">Coming up</p>
 <div class="q-list">{"".join(row(e, dd, tt, t0, pages) for dd, tt, e in rest)}</div>
-</section>
+</section>{'<p class="q-vision"><span>Our vision</span>That all of Yakima would know Christ and make him known.</p>' if A.BRAND27 else ""}
 </main>
 <footer class="q-foot">{E(A.ADDRESS)}</footer>
 </div>

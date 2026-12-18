@@ -318,7 +318,7 @@ def main():
         sys.exit("sync: Planning Center returned no public events; keeping the last data/events.json")
     prev = os.environ.get("PREVIOUS_DATA_URL")
     if prev: mark_changes(shaped, prev)
-    data = {"season": site["season"], "ministries": site["ministries"], "labels": new_labels, "show": site.get("show", []), "themes": {k: v for k, v in site.get("themes", {}).items() if not k.startswith("_")}, "events": shaped}
+    data = {"season": site["season"], "ministries": site["ministries"], "labels": new_labels, "show": site.get("show", []), "themes": {k: v for k, v in site.get("themes", {}).items() if not k.startswith("_")}, "brand_2027": site.get("brand_2027"), "events": shaped}
     if new_labels: print("sync: new ministries set up automatically:", ", ".join(new_labels.values()))
     (ROOT / "data/events.json").write_text(json.dumps(data, indent=2, ensure_ascii=False))
     print(f"sync: {len(shaped)} public events written")
