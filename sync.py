@@ -262,10 +262,42 @@ def shape(events, included, instances, site, groups=None):
         th = next((k for k, t in site.get("themes", {}).items() if not k.startswith("_") and any(norm(m) in n for m in t.get("match", []))), None)
         if th: it["theme"] = th
     ov = {k.strip().lower(): v for k, v in site.get("service_times", {}).items() if not k.startswith("_")}
-    out = [finish(i, ov) for i in merge_same_name(out)]
+    out = cancel_dates([finish(i, ov) for i in merge_same_name(out)], site)
     for i in out:
         if not i.pop("_had_summary"): i["summary"] = i["when_detail"]
     return out, new_labels
+
+def cancel_dates(events, site):
+    """One week off for a weekly event ("Youth is canceled this week"). Planning Center can only delete that
+    week, which would make it quietly vanish, so it's listed in site.json → canceled_dates instead:
+    {"Youth Group": ["2026-12-23"]}. That date leaves the series (its page moves on to the next week) and comes
+    back as its own one-day event marked Canceled, so people who look for it see why it isn't happening."""
+    want = {re.sub(r"[^a-z0-9]", "", k.lower()): set(v) for k, v in site.get("canceled_dates", {}).items() if not k.startswith("_")}
+    extra = []
+    for ev in events:
+        days = want.get(re.sub(r"[^a-z0-9]", "", ev["name"].lower()))
+        if not days: continue
+        off = [i for i in ev["instances"] if i["start"][:10] in days]
+        if not off: continue
+        ev["instances"] = [i for i in ev["instances"] if i["start"][:10] not in days]
+        ev["canceled_on"] = sorted({i["start"][:10] for i in off})
+        for day in ev["canceled_on"]:
+            d = dt.date.fromisoformat(day)
+            nxt = sorted(i["start"][:10] for i in ev["instances"] if i["start"][:10] > day)
+            back = dt.date.fromisoformat(nxt[0]) if nxt else None
+            back_txt = f"{DOW[back.weekday()][:3]}, {MON[back.month-1]} {back.day}" if back else ""
+            c = OrderedDict(ev)
+            for k in ("recurrence", "pattern", "canceled_on", "changed_on", "theme"): c.pop(k, None)
+            c.update(slug=f"{ev['slug']}-{MON[d.month-1].lower()}-{d.day}", featured=False, canceled=True,
+                     instances=[i for i in off if i["start"][:10] == day],
+                     when_line=f"{DOW[d.weekday()][:3]}, {MON[d.month-1]} {d.day}",
+                     summary=f"Canceled this week." + (f" Back {back_txt}." if back else ""),
+                     description=f"{ev['name']} isn't meeting on {DOW[d.weekday()]}, {MON[d.month-1]} {d.day}."
+                                 + (f" See you {DOW[back.weekday()]}, {MON[back.month-1]} {back.day}, same time." if back else ""))
+            if back: c["back_on"] = back.isoformat()
+            extra.append(c)
+        if not ev["instances"]: ev["canceled"] = True; ev["instances"] = off
+    return events + extra
 
 def mark_changes(events, prev_url):
     """Compare with what the live site published last time. If an event's times or place changed,
@@ -290,7 +322,7 @@ def mark_changes(events, prev_url):
         # A real change: a date people may have saved moved, lost a time, or disappeared.
         # Added dates or added service times are not flagged.
         last = max(cd) if cd else ""
-        moved = any(d >= now and d <= last and not pd[d] <= cd.get(d, set()) for d in pd)
+        moved = any(d >= now and d <= last and not pd[d] <= cd.get(d, set()) for d in pd if d not in ev.get("canceled_on", []))
         new_place = ev["location"] and (p["location"], p["address"]) != (ev["location"], ev["address"])
         if (moved or new_place) and not p.get("canceled"):
             ev["changed_on"] = today.isoformat()

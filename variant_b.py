@@ -281,7 +281,10 @@ def render_event_b(ev, all_events):
     reg = f'<a class="q-btn q-red" href="{E(ev["registration_url"])}">Register</a>' if ev.get("registration_url") else ""
     hidden_cal = "".join(f'<button class="q-hid" type="button" data-cal="{i}" hidden tabindex="-1" aria-hidden="true"></button>' for i in range(len(menus)))
     color = A.card_color(ev)
-    if ev.get("canceled"):
+    if ev.get("canceled") and ev.get("back_on"):
+        bd = A.dt.date.fromisoformat(ev["back_on"])
+        banner = f'<p class="q-banner q-banner-x"><strong>Canceled this week.</strong> {E(ev["name"])} is back {DAYNAME[bd.weekday()]}, {MONNAME[bd.month-1][:3]} {bd.day} at the usual time.</p>'
+    elif ev.get("canceled"):
         banner = f'<p class="q-banner q-banner-x"><strong>This event is {"postponed" if ev.get("postponed") else "canceled"}.</strong> If you added it to your calendar, it will update there too.</p>'
     elif ev.get("changed_on"):
         cd = A.dt.date.fromisoformat(ev["changed_on"])
