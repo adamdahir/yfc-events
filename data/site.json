@@ -345,5 +345,14 @@
         "deep": "#A5412A"
       }
     }
+  },
+  "canceled_dates": {
+    "_note": "One week off for a weekly event: event name (as in Planning Center) → dates (YYYY-MM-DD). Old dates can stay; they do nothing once past.",
+    "Young Adults": [
+      "2026-12-22"
+    ],
+    "Youth Group": [
+      "2026-12-23"
+    ]
   }
 }
