@@ -297,6 +297,14 @@ def cancel_dates(events, site):
             if back: c["back_on"] = back.isoformat()
             extra.append(c)
         if not ev["instances"]: ev["canceled"] = True; ev["instances"] = off
+    hide = {re.sub(r"[^a-z0-9]", "", k.lower()): set(v) for k, v in site.get("hidden_dates", {}).items() if not k.startswith("_")}
+    for ev in events:   # a date simply left off (another event stands in for it, like Church @ Home for the Sunday service)
+        days = hide.get(re.sub(r"[^a-z0-9]", "", ev["name"].lower()))
+        if not days or ev.get("canceled"): continue
+        keep = [i for i in ev["instances"] if i["start"][:10] not in days]
+        if keep and len(keep) < len(ev["instances"]):
+            ev["canceled_on"] = sorted(set(ev.get("canceled_on", [])) | {i["start"][:10] for i in ev["instances"] if i["start"][:10] in days})
+            ev["instances"] = keep
     return events + extra
 
 def mark_changes(events, prev_url):
