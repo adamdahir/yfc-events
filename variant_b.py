@@ -269,7 +269,7 @@ def render_event_b(ev, all_events):
         when1 = f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day}"
         when2 = A.times_line([t.time() for t in tod]) + (" · Two services" if len(tod) == 2 else "")
     if ev["address"]:
-        maps = "https://maps.apple.com/?q=" + ev["address"].replace(" ", "+").replace(",", "")
+        maps = ev["address"] if ev["address"].startswith(("http://", "https://")) else "https://maps.apple.com/?q=" + ev["address"].replace(" ", "+").replace(",", "")  # online events link to their page
         where = f'<a class="q-where" href="{maps}">{E(ev["location"])} <span aria-hidden="true">↗</span></a>'
     else:
         where = f'<span class="q-where">{E(place(ev))}</span>'

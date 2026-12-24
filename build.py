@@ -424,7 +424,7 @@ def render_event(ev):
     else:
         l1 = f'{DAYNAME[nd.weekday()]}, {MONNAME[nd.month-1]} {nd.day}'
         l2 = times_line([t.time() for t in tod], " or ") + (" · Two services" if len(tod) == 2 else "")
-    maps = "https://maps.apple.com/?q=" + ev["address"].replace(" ", "+").replace(",", "")
+    maps = ev["address"] if ev["address"].startswith(("http://", "https://")) else "https://maps.apple.com/?q=" + ev["address"].replace(" ", "+").replace(",", "")  # online events link to their page
     rows = [f'<div class="info">{date_tile(ev, nd, " tile-sm")}<span class="info-text"><span class="info-1">{E(l1)}</span><span class="info-2">{E(l2)}</span></span></div>']
     if ev["address"]:
         rows.append(info_row(ICON["pin"], E(ev["location"]), E(ev["address"].rsplit(",", 1)[0]), maps))
