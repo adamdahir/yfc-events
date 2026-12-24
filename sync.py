@@ -232,7 +232,10 @@ def shape(events, included, instances, site, groups=None):
                          "end": (e + dt.timedelta(days=1)).strftime("%Y-%m-%d") if all_day else e.strftime("%Y-%m-%dT%H:%M"),
                          "_s": s, "_loc": ia.get("location") or ""})
         starts = [r["_s"] for r in rows]
-        loc_raw = rows[0]["_loc"]
+        # The place most of its dates use. One date held somewhere else (Dec 27 online, for Church @ Home)
+        # shouldn't relabel every week of a weekly event.
+        locs = [r["_loc"] for r in rows if r["_loc"]]
+        loc_raw = max(locs, key=locs.count) if locs else ""
         name, _, addr = loc_raw.partition(" - ")
         title, status = status_prefix(a["name"])
         slug = slugify(title)
