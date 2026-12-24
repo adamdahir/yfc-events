@@ -136,6 +136,10 @@
     "Church @ Home": [
       "09:00",
       "10:30"
+    ],
+    "Vision Sunday": [
+      "09:00",
+      "10:30"
     ]
   },
   "show": [
@@ -368,7 +372,8 @@
   "hidden_dates": {
     "_note": "Leave a date off a weekly event without showing it as canceled (another event stands in for it). Event name → dates.",
     "Sunday Morning Service": [
-      "2026-12-27"
+      "2026-12-27",
+      "2027-01-03"
     ]
   }
 }
