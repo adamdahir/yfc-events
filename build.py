@@ -1107,6 +1107,8 @@ def main():
     if DIST.exists(): shutil.rmtree(DIST)
     DIST.mkdir()
     shutil.copytree(ROOT / "static", DIST / "static")
+    for f in (ROOT / "static").glob("google*.html"):   # Google Search Console ownership file, served at the root
+        shutil.copy(f, DIST / f.name)
     for css in ("site-b.css", "site.css"):
         f = DIST / "static" / css
         if f.exists(): f.write_text(brand(f.read_text()))
