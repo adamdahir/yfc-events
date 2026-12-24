@@ -396,6 +396,65 @@ def render_ministry_b(key, events):
 {QUICK_JS}
 </body></html>'''
 
+# ---------- search engines: schema.org Event data, sitemap.xml, robots.txt ----------
+LD_MAX = 6   # upcoming dates listed for an event that repeats
+
+def _postal(addr):
+    """'700 N 40th Ave, Yakima, WA 98908' -> PostalAddress; anything else stays a plain string."""
+    m = A.re.match(r"^\s*(.+?),\s*([^,]+?),\s*([A-Z]{2})\s*(\d{5}(?:-\d{4})?)?\s*$", addr or "")
+    if not m: return addr or None
+    a = {"@type": "PostalAddress", "streetAddress": m.group(1), "addressLocality": m.group(2),
+         "addressRegion": m.group(3), "postalCode": m.group(4), "addressCountry": "US"}
+    return {k: v for k, v in a.items() if v}
+
+def _ld_time(s, all_day, end=False):
+    if all_day:   # Planning Center's all-day end is the next morning; schema.org wants the last day
+        d = A.dt.date.fromisoformat(s[:10])
+        return (d - A.dt.timedelta(days=1)).isoformat() if end else d.isoformat()
+    from zoneinfo import ZoneInfo
+    return A.dt.datetime.fromisoformat(s).replace(tzinfo=ZoneInfo(A.TZ)).isoformat()
+
+def event_jsonld(ev):
+    """schema.org Event data for an event page, from the Planning Center fields only; empty fields are left out.
+    Regular weekly services (the Sundays ministry) are not marked as Events. Returns "" when there is nothing to mark."""
+    if ev.get("ministry") == "sundays": return ""
+    url = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
+    base = {"name": ev.get("name"), "description": flat(ev.get("description") or ev.get("summary") or "") or None,
+            "image": ev.get("image_url") or None, "url": url}
+    if ev.get("postponed"): base["eventStatus"] = "https://schema.org/EventPostponed"
+    elif ev.get("canceled"): base["eventStatus"] = "https://schema.org/EventCancelled"
+    if ev.get("location") or ev.get("address"):
+        place = {"@type": "Place", "name": ev.get("location") or None, "address": _postal(ev.get("address"))}
+        base["location"] = {k: v for k, v in place.items() if v}
+        base["eventAttendanceMode"] = "https://schema.org/OfflineEventAttendanceMode"
+    elif ev.get("page_url"):
+        base["location"] = {"@type": "VirtualLocation", "url": ev["page_url"]}
+        base["eventAttendanceMode"] = "https://schema.org/OnlineEventAttendanceMode"
+    insts = sorted(ev.get("instances") or [], key=lambda i: i["start"])
+    if not ev.get("canceled"):   # a canceled date keeps its own date; otherwise list what's still ahead
+        today = A.today().isoformat()
+        ahead = [i for i in insts if (i.get("end") or i["start"])[:10] >= today]
+        insts = ahead or insts[-1:]
+    insts = insts[:LD_MAX]
+    if not insts: return ""
+    out = []
+    for i in insts:
+        e = {"@context": "https://schema.org", "@type": "Event", **{k: v for k, v in base.items() if v}}
+        e["startDate"] = _ld_time(i["start"], ev.get("all_day"))
+        if i.get("end"): e["endDate"] = _ld_time(i["end"], ev.get("all_day"), end=True)
+        out.append(e)
+    body = json.dumps(out[0] if len(out) == 1 else out, ensure_ascii=False).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{body}</script>\n'
+
+def sitemap_xml(events):
+    base = A.SITE_URL or PUBLIC_URL
+    locs = [base + "/"] + [f"{base}/{ev['slug']}" for ev in events]
+    rows = "".join(f"  <url><loc>{E(u)}</loc></url>\n" for u in dict.fromkeys(locs))
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}</urlset>\n'
+
+def robots_txt():
+    return f"User-agent: *\nAllow: /\n\nSitemap: {A.SITE_URL or PUBLIC_URL}/sitemap.xml\n"
+
 def write_all(events):
     root = DIST if B_ROOT else DIST / "b"; root.mkdir(exist_ok=True)
     kit = DIST / KIT_PATH; kit.mkdir(exist_ok=True)
@@ -403,7 +462,12 @@ def write_all(events):
     (root / "index.html").write_text(render_index_b(events))
     for ev in events:
         (root / ev["slug"]).mkdir(exist_ok=True)
-        (root / ev["slug"] / "index.html").write_text(render_event_b(ev, events))
+        page = render_event_b(ev, events)
+        if B_ROOT: page = page.replace("</head>", event_jsonld(ev) + "</head>", 1)
+        (root / ev["slug"] / "index.html").write_text(page)
+    if B_ROOT:   # only the public site at the root goes to search engines
+        (DIST / "sitemap.xml").write_text(sitemap_xml(events))
+        (DIST / "robots.txt").write_text(robots_txt())
     for key in A.ministries_in(events):
         p = root / "m" / A.ministry_slug(key); p.mkdir(parents=True, exist_ok=True)
         (p / "index.html").write_text(render_ministry_b(key, events))

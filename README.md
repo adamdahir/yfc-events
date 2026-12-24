@@ -50,6 +50,8 @@ word of its name ("Canceled: Men's Breakfast"). The site drops the word from the
 - `data/site.json` – season label and ministry colors. Add a ministry here before using its tag.
 - `data/events.sample.json` – the sample events used for design review.
 - `static/` – stylesheet, self-hosted fonts, logos.
+- Search engines: each build writes `sitemap.xml` (homepage and every event page) and `robots.txt`, and puts
+  schema.org Event data on event pages (`event_jsonld` in `variant_b.py`). Sunday services are not marked as Events.
 
 ## Which design is live
 The workflow builds with `B_ROOT=1`, so Option B ("Quiet") is the public site at the root.
