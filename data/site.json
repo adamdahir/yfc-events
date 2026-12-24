@@ -353,13 +353,16 @@
   "canceled_dates": {
     "_note": "One week off for a weekly event: event name (as in Planning Center) → dates (YYYY-MM-DD). Old dates can stay; they do nothing once past.",
     "Young Adults": [
-      "2026-12-22"
+      "2026-12-22",
+      "2026-12-29"
     ],
     "Youth Group": [
-      "2026-12-23"
+      "2026-12-23",
+      "2026-12-30"
     ],
     "Celebrate Recovery": [
-      "2026-12-24"
+      "2026-12-24",
+      "2026-12-31"
     ]
   },
   "hidden_dates": {
