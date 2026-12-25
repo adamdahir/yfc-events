@@ -20,6 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      sync: ${{ steps.sync.outcome }}
     env:
       # Until the Planning Center secrets are added, the site builds from data/events.json in the repo.
       HAS_PCO: ${{ secrets.PCO_APP_ID != '' }}
@@ -48,6 +50,16 @@ jobs:
           B_ROOT: "1"
           CHROME_PATH: /usr/bin/google-chrome
         run: python build.py
+      - name: Check the files that must always be published
+        # Stops a broken build before it replaces the live site. The google*.html file keeps
+        # Search Console ownership; if it goes missing, Google drops the property.
+        run: |
+          for f in index.html CNAME sitemap.xml robots.txt 404.html googlebd3b2658bfe526a1.html; do
+            test -s "dist/$f" || { echo "::error::dist/$f is missing, so this build was not published"; exit 1; }
+          done
+          pages=$(find dist -mindepth 2 -maxdepth 2 -name index.html | wc -l)
+          echo "Event and ministry pages: $pages"
+          test "$pages" -gt 0 || { echo "::error::No event pages were built, so this build was not published"; exit 1; }
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -61,3 +73,65 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Opens a GitHub issue (GitHub emails the repo owner) when the site goes stale without anyone
+  # noticing, and closes it by itself once things are working again. Two cases:
+  #   1. Planning Center can't be read twice in a row (the site keeps showing the last good copy).
+  #   2. No outside 15-minute refresh (cron-job.org) has started a build in 3 hours, which usually
+  #      means its GitHub token expired. GitHub's own schedule then only runs every few hours.
+  health:
+    needs: [build, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+      SYNC: ${{ needs.build.outputs.sync }}
+    steps:
+      - name: Open or close site health issues
+        run: |
+          set -u +e   # never let this check fail the publish
+          issue_no() { gh api "repos/$R/issues?state=open&creator=github-actions%5Bbot%5D&per_page=50" --jq ".[] | select(.title == \"$1\") | .number" | head -1; }
+          raise() {
+            [ -n "$(issue_no "$1")" ] && return 0
+            gh api "repos/$R/issues" -f title="$1" -f body="$2" > /dev/null
+            echo "Opened: $1"
+          }
+          clear_() {
+            n=$(issue_no "$1"); [ -z "$n" ] && return 0
+            gh api "repos/$R/issues/$n/comments" -f body="Working again as of $(date -u '+%Y-%m-%d %H:%M UTC'). Closing." > /dev/null
+            gh api -X PATCH "repos/$R/issues/$n" -f state=closed > /dev/null
+            echo "Closed: $1"
+          }
+
+          T1="Events site can't read Planning Center"
+          if [ "$SYNC" = "success" ]; then
+            clear_ "$T1"
+          elif [ "$SYNC" = "failure" ]; then
+            prev=$(gh api "repos/$R/actions/workflows/publish.yml/runs?status=completed&per_page=5" \
+                   --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }})][0].id")
+            prev_sync=$(gh api "repos/$R/actions/runs/$prev/jobs" \
+                   --jq '.jobs[] | select(.name=="build") | .steps[] | select(.name=="Pull events from Planning Center") | .conclusion')
+            if [ "$prev_sync" = "failure" ]; then
+              raise "$T1" "The last two builds couldn't read Planning Center, so events.yakimafoursquare.org is still showing the last good copy and new changes aren't reaching it.
+
+          Most likely the Planning Center token (PCO_APP_ID / PCO_SECRET in Settings > Secrets) was revoked or expired. Open the latest failed run's \"Pull events from Planning Center\" step to see the error.
+
+          This issue closes by itself once a build reads Planning Center again."
+            fi
+          fi
+
+          T2="Events site 15-minute refresh stopped"
+          last=$(gh api "repos/$R/actions/workflows/publish.yml/runs?event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0].created_at // empty')
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            clear_ "$T2"
+          elif [ -n "$last" ] && [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -gt 10800 ]; then
+            raise "$T2" "No outside refresh has started a build since $last, so the site now only updates every few hours (GitHub's own schedule) or when someone pushes.
+
+          Most likely the fine-grained GitHub token in the cron-job.org job expired. Make a new one (this repository only, Actions: Read and write; see the README) and paste it into the job's Authorization header.
+
+          This issue closes by itself on the next refresh."
+          fi
