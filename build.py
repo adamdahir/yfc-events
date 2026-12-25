@@ -249,6 +249,15 @@ ONEOFF_DAYS = 90    # one-time and monthly events: show the next three months
 def today():
     return dt.datetime.now(dt.timezone(dt.timedelta(hours=-8))).date() if not os.environ.get("TODAY") else dt.date.fromisoformat(os.environ["TODAY"])
 
+def now_local():
+    """Church time now, as a plain datetime like the event times. None when TODAY is set (tests, previews)."""
+    if os.environ.get("TODAY"): return None
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.datetime.now(ZoneInfo("America/Los_Angeles")).replace(tzinfo=None)
+    except Exception:
+        return dt.datetime.now(dt.timezone(dt.timedelta(hours=-8))).replace(tzinfo=None)
+
 def fmt_time(t):
     h = t.hour % 12 or 12
     return f"{h}:{t.minute:02d} {'AM' if t.hour < 12 else 'PM'}"
@@ -283,8 +292,11 @@ def occurrences(ev, start):
                 out[d] = [dt.datetime.combine(d, t) for t in tod]
     else:                                           # real dates from Planning Center (skipped weeks are simply absent)
         days = RECUR_DAYS if ev.get("recurrence") else ONEOFF_DAYS
+        cutoff = now_local()
         for i in ev["instances"]:
             s = parse(i["start"])
+            if cutoff and s.date() == start and i.get("end") and parse(i["end"]) <= cutoff:
+                continue                            # today's time that has already ended (Christmas Eve after 5:15) drops off
             if start <= s.date() < start + dt.timedelta(days=days):
                 out.setdefault(s.date(), []).append(s)
         if not ev.get("recurrence") and start not in out and ongoing_end(ev, start):   # started earlier, still running: list it today
