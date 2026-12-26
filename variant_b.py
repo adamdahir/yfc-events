@@ -186,6 +186,14 @@ def ministry_chips(events, pages):
         for k in keys)
     return f'<nav class="q-mins" aria-label="Ministries"><p class="q-label q-label-mins">Find your people</p><div class="q-chips">{chips}</div></nav>'
 
+def index_desc(events):
+    """Search-result text for the homepage: where, and which ministries have dates coming up."""
+    keys = A.ministries_in(events)
+    labels = (["Sunday services"] if "sundays" in keys else []) + [MIN[k]["label"] for k in keys if k not in ("special", "general", "home", "sundays")]
+    mins = (", ".join(labels[:-1]) + " and " + labels[-1]) if len(labels) > 1 else "".join(labels)
+    return ("Upcoming events at Yakima Foursquare Church, 700 N 40th Ave in Yakima, WA"
+            + (f": {mins}." if mins else ".") + " Add any date to your calendar or share it.")
+
 def render_index_b(events):
     pages, assets = "", UP
     t0 = A.today()
@@ -202,7 +210,7 @@ def render_index_b(events):
     d, ts, ev = first
     label = ("Featured · " if feat else "Up next · ") + rel_day(d, t0)
     return f'''<!doctype html><html lang="en"><head>
-{head_b("What’s on · " + SITE_NAME, "Upcoming events at Yakima Foursquare Church.", assets, None)}
+{head_b("What’s on · " + SITE_NAME, index_desc(events), assets, None)}
 </head><body>
 <div class="q-page">
 <header class="q-bar"><a href="{link_b(pages)}"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"></a><a class="q-link" href="{assets}calendar.ics" id="subscribe">Subscribe</a></header>
@@ -414,13 +422,37 @@ def _ld_time(s, all_day, end=False):
     from zoneinfo import ZoneInfo
     return A.dt.datetime.fromisoformat(s).replace(tzinfo=ZoneInfo(A.TZ)).isoformat()
 
+# The church itself, as search engines and AI answers should know it. Facts only from yakimafoursquare.org.
+CHURCH_ID = "https://www.yakimafoursquare.org/#church"
+CHURCH = {
+    "@type": ["Church", "Organization"], "@id": CHURCH_ID, "name": SITE_NAME,
+    "url": "https://www.yakimafoursquare.org/", "telephone": "+1-509-575-1490",
+    "address": {"@type": "PostalAddress", "streetAddress": "700 N 40th Ave", "addressLocality": "Yakima",
+                "addressRegion": "WA", "postalCode": "98908", "addressCountry": "US"},
+    "sameAs": ["https://www.facebook.com/yakimafoursquarechurch", "https://www.instagram.com/yakimafoursquarechurch/",
+               "https://www.youtube.com/c/YakimaFoursquareChurch"],
+}
+
+def site_jsonld(events):
+    """Homepage data: the church, this events site, and the events on it in date order."""
+    base = A.SITE_URL or PUBLIC_URL
+    graph = [CHURCH,
+             {"@type": "WebSite", "@id": f"{base}/#website", "url": f"{base}/", "name": f"Events · {SITE_NAME}",
+              "publisher": {"@id": CHURCH_ID}, "inLanguage": "en-US"},
+             {"@type": "ItemList", "name": f"Upcoming events at {SITE_NAME}",
+              "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{base}/{ev['slug']}/", "name": ev["name"]}
+                                  for i, ev in enumerate(events)]}]
+    body = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{body}</script>\n'
+
 def event_jsonld(ev):
     """schema.org Event data for an event page, from the Planning Center fields only; empty fields are left out.
     Regular weekly services (the Sundays ministry) are not marked as Events. Returns "" when there is nothing to mark."""
     if ev.get("ministry") == "sundays": return ""
-    url = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
+    url = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}/"
     base = {"name": ev.get("name"), "description": flat(ev.get("description") or ev.get("summary") or "") or None,
-            "image": ev.get("image_url") or None, "url": url}
+            "image": ev.get("image_url") or None, "url": url,
+            "organizer": {"@type": "Organization", "@id": CHURCH_ID, "name": SITE_NAME, "url": CHURCH["url"]}}
     if ev.get("postponed"): base["eventStatus"] = "https://schema.org/EventPostponed"
     elif ev.get("canceled"): base["eventStatus"] = "https://schema.org/EventCancelled"
     if ev.get("location") or ev.get("address"):
@@ -448,7 +480,9 @@ def event_jsonld(ev):
 
 def sitemap_xml(events):
     base = A.SITE_URL or PUBLIC_URL
-    locs = [base + "/"] + [f"{base}/{ev['slug']}" for ev in events]
+    # Trailing slashes: /slug/ loads directly, /slug redirects to it.
+    locs = ([base + "/"] + [f"{base}/{ev['slug']}/" for ev in events]
+            + [f"{base}/m/{A.ministry_slug(k)}/" for k in A.ministries_in(events)])
     rows = "".join(f"  <url><loc>{E(u)}</loc></url>\n" for u in dict.fromkeys(locs))
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}</urlset>\n'
 
@@ -459,7 +493,9 @@ def write_all(events):
     root = DIST if B_ROOT else DIST / "b"; root.mkdir(exist_ok=True)
     kit = DIST / KIT_PATH; kit.mkdir(exist_ok=True)
     (kit / "index.html").write_text(render_kit(events))
-    (root / "index.html").write_text(render_index_b(events))
+    index = render_index_b(events)
+    if B_ROOT: index = index.replace("</head>", site_jsonld(events) + "</head>", 1)
+    (root / "index.html").write_text(index)
     for ev in events:
         (root / ev["slug"]).mkdir(exist_ok=True)
         page = render_event_b(ev, events)

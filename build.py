@@ -201,8 +201,9 @@ def hero_text(ev):
         return ev["recurrence"]["label"], True
     return str(first_start(ev).day), False
 
-def head(title, desc, prefix, slug=None):
-    url = f"{SITE_URL}/{slug}" if slug else (SITE_URL or "")
+def head(title, desc, prefix, slug=None, canonical=True):
+    # Pages live at /slug/index.html, so /slug/ is the address that loads without a redirect.
+    url = f"{SITE_URL}/{slug}/" if slug else (f"{SITE_URL}/" if SITE_URL else "")
     img = f"{SITE_URL}/og/{(slug or 'site').replace('/', '-')}.png"   # m/youth -> og/m-youth.png
     tags = [
         f'<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
@@ -213,6 +214,7 @@ def head(title, desc, prefix, slug=None):
         f'<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">',
         f'<meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">',
         f'<meta property="og:url" content="{url}"><meta name="twitter:card" content="summary_large_image">',
+        *([f'<link rel="canonical" href="{url}">'] if canonical and url else []),
         f'<meta name="theme-color" content="{PAPER_HEX}">',
         f'<link rel="icon" href="{prefix}static/img/icon.png"><link rel="apple-touch-icon" href="{prefix}static/img/icon.png">',
         f'<link rel="preload" href="{prefix}static/fonts/inter-tight-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>',
@@ -1153,7 +1155,7 @@ def main():
         (DIST / "m" / f"{sl}.ics").write_text(calendar([e for e in evs if e["ministry"] == key], MIN[key]["label"] + " · " + SITE_NAME), newline="")
     render_images(evs)
     (DIST / "404.html").write_text(f'''<!doctype html><html lang="en"><head>
-{head("Event not found · " + SITE_NAME, "This event may have already happened.", "/")}
+{head("Event not found · " + SITE_NAME, "This event may have already happened.", "/", canonical=False)}
 </head><body><div class="page"><header class="bar"><a href="/"><img class="logo" src="/static/img/logo-ink.png" alt="{SITE_NAME}" width="99" height="36"></a></header>
 <section class="intro"><h1 class="display">This event has passed</h1><p class="intro-sub">Or the link has changed. Everything coming up is on the events page.</p></section>
 <div class="actions" style="position:static;border:0;background:none"><a class="btn btn-solid" href="/">See what’s on</a></div></div></body></html>''')
