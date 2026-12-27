@@ -452,7 +452,15 @@ def event_jsonld(ev):
     url = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}/"
     base = {"name": ev.get("name"), "description": flat(ev.get("description") or ev.get("summary") or "") or None,
             "image": ev.get("image_url") or None, "url": url,
-            "organizer": {"@type": "Organization", "@id": CHURCH_ID, "name": SITE_NAME, "url": CHURCH["url"]}}
+            "organizer": {"@type": "Organization", "@id": CHURCH_ID, "name": SITE_NAME, "url": CHURCH["url"]},
+            "performer": {"@type": "Organization", "@id": CHURCH_ID, "name": SITE_NAME, "url": CHURCH["url"]}}
+    # Offers: an event with a registration link may cost money, and Planning Center doesn't give us the price here,
+    # so it gets the link with no price. Anything else is a free church event.
+    if ev.get("registration_url"):
+        base["offers"] = {"@type": "Offer", "url": ev["registration_url"], "availability": "https://schema.org/InStock"}
+    else:
+        base["offers"] = {"@type": "Offer", "price": 0, "priceCurrency": "USD", "url": url,
+                          "availability": "https://schema.org/InStock"}
     if ev.get("postponed"): base["eventStatus"] = "https://schema.org/EventPostponed"
     elif ev.get("canceled"): base["eventStatus"] = "https://schema.org/EventCancelled"
     if ev.get("location") or ev.get("address"):
