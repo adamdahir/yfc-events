@@ -72,7 +72,7 @@ def head_b(title, desc, assets, slug):
 
 def menus_for(ev, assets):
     """Same calendar targets as Option A, one per service."""
-    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
+    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}/"
     loc = ev["location"] + (", " + ev["address"] if ev["address"] else "")
     q = urllib.parse.quote
     def one(insts, ics):
@@ -306,8 +306,8 @@ def render_event_b(ev, all_events):
         host = urllib.parse.urlparse(page).netloc.replace("www.", "")
         more = (f'<a class="q-pagelink" href="{E(page)}" style="--c:{color}"><span class="q-pagelink-t">The full {E(ev["name"])} page</span>'
                 f'<span class="q-pagelink-u">{E(host + urllib.parse.urlparse(page).path)} ↗</span></a>') + more
-    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
-    url = f"{A.SITE_URL}/{ev['slug']}" if A.SITE_URL else ""
+    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}/"
+    url = f"{A.SITE_URL}/{ev['slug']}/" if A.SITE_URL else ""
     if ev.get("recurrence"):
         inv_when = f"{DAYNAME[d.weekday()]}s, {when_text(ev, d, ts)}"
     elif through(ev, d):
@@ -369,7 +369,7 @@ def render_ministry_b(key, events):
     menus = [{"label": f"Subscribe to {label} in…", "ics": feed_webcal,
               "google": "https://calendar.google.com/calendar/r?cid=" + q(feed_webcal),
               "outlook": f"https://outlook.live.com/calendar/0/addfromweb?url={q(feed_https)}&name={q(label + ' · ' + SITE_NAME)}"}]
-    link = f"{A.SITE_URL or PUBLIC_URL}/m/{slug}"; url = f"{A.SITE_URL}/m/{slug}" if A.SITE_URL else ""
+    link = f"{A.SITE_URL or PUBLIC_URL}/m/{slug}/"; url = f"{A.SITE_URL}/m/{slug}/" if A.SITE_URL else ""
     share_text = f"{label} at {SITE_NAME}: every upcoming date in one place."
     ui = MORE(A.share_ui(assets, link, url, menus, f"Share the {label} calendar", f"og/m-{slug}.png", f"story/m-{slug}.png",
                     f"{slug}-calendar", f"{label} calendar", f"Everything {label} at {SITE_NAME}", share_text,
@@ -529,7 +529,7 @@ def caption(ev, d, ts, link):
     return f"{ev['name']}\n{when}{where}\n\n{first}\n\nDetails and add it to your calendar: {link}"
 
 def kit_card(ev, d, ts, assets, extra=""):
-    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}"
+    link = f"{A.SITE_URL or PUBLIC_URL}/{ev['slug']}/"
     inv_when = (f"{DAYNAME[d.weekday()]}s, {when_text(ev, d, ts)}" if ev.get("recurrence")
                 else "Any day " + through(ev, d, long=True)[0].lower() + through(ev, d, long=True)[1:] if through(ev, d)
                 else f"{DAYNAME[d.weekday()]}, {MONNAME[d.month-1]} {d.day} at {when_text(ev, d, ts)}")
@@ -578,7 +578,7 @@ def render_kit(events):
       <a class="k-btn" href="{assets}story/m-{A.ministry_slug(k)}.png" download>Story image</a>
       <a class="k-btn" href="{assets}og/m-{A.ministry_slug(k)}.png" download>Post image</a>
       <a class="k-btn" href="{assets}qr/m-{A.ministry_slug(k)}.png" download>QR code</a>
-      <button class="k-btn k-copy" type="button" data-copy="{E((A.SITE_URL or PUBLIC_URL) + "/m/" + A.ministry_slug(k))}">Copy link</button>
+      <button class="k-btn k-copy" type="button" data-copy="{E((A.SITE_URL or PUBLIC_URL) + "/m/" + A.ministry_slug(k) + "/")}">Copy link</button>
     </div>
   </div>
 </article>''' for k in A.ministries_in(events) if any(e["ministry"] == k for e in events))

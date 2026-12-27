@@ -54,7 +54,7 @@ jobs:
         # Stops a broken build before it replaces the live site. The google*.html file keeps
         # Search Console ownership; if it goes missing, Google drops the property.
         run: |
-          for f in index.html CNAME sitemap.xml robots.txt 404.html googlebd3b2658bfe526a1.html; do
+          for f in index.html CNAME sitemap.xml robots.txt 404.html redirects.json googlebd3b2658bfe526a1.html; do
             test -s "dist/$f" || { echo "::error::dist/$f is missing, so this build was not published"; exit 1; }
           done
           pages=$(find dist -mindepth 2 -maxdepth 2 -name index.html | wc -l)

@@ -1,0 +1,17 @@
+{
+  "_note": "Addresses that were live on the events site and have since ended. Each one forwards to the page in 'to'. The build also remembers every event it publishes (in the live site's redirects.json), so new ones are added by themselves; this file only seeds the ones from before that memory existed.",
+  "pages": {
+    "christmas-eve": "/",
+    "christmas-eve-service": "/",
+    "church-at-home": "/",
+    "church-at-home-lectio-divina": "/",
+    "ya-christmas-mugging": "/m/young-adults/",
+    "youth-christmas-party": "/m/youth/",
+    "youth": "/m/youth/",
+    "step-studies": "/m/celebrate-recovery/",
+    "sunday-gatherings": "/m/sundays/",
+    "m/groups": "/",
+    "m/at-home": "/",
+    "m/special": "/"
+  }
+}

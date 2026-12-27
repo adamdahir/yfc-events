@@ -468,7 +468,7 @@ def render_event(ev):
     if ev["also"]:
         rows.append(info_row(ICON["info"], E(ev["also"][0]), E(" · ".join(ev["also"][1:])) or "&nbsp;"))
     # calendar action: each button opens a "which calendar?" menu (one button per service when there are several)
-    link = f"{SITE_URL or PUBLIC_URL}/{ev['slug']}"
+    link = f"{SITE_URL or PUBLIC_URL}/{ev['slug']}/"
     loc = ev["location"] + (", " + ev["address"] if ev["address"] else "")
     def cal_links(insts, ics_name):
         a, b = parse(insts[0]["start"]), parse(insts[0]["end"])
@@ -508,7 +508,7 @@ def render_event(ev):
     if ev.get("registration_url"):
         cal = f'<a class="btn btn-solid btn-red" href="{E(ev["registration_url"])}">Register</a>' + cal.replace("btn btn-solid", "btn btn-line")
     kicker = "Special service" if ev["ministry"] == "special" else MIN[ev["ministry"]]["label"]
-    url = f"{SITE_URL}/{ev['slug']}" if SITE_URL else ""
+    url = f"{SITE_URL}/{ev['slug']}/" if SITE_URL else ""
     loc_section = (f'''<section class="sec"><h2 class="sec-h">Location</h2><p class="sec-p"><strong>{E(ev["location"])}</strong><br>{E(ev["address"])}</p><a class="link" href="{maps}">Get directions ↗</a></section>''' if ev["address"] else "")
     return f'''<!doctype html><html lang="en"><head>
 {head(ev["name"] + " · " + SITE_NAME, l1 + " · " + l2 + ". " + ev["description"], prefix, ev["slug"])}
@@ -665,7 +665,7 @@ def vevents(ev):
     out = []
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     loc = ev["location"] + (", " + ev["address"] if ev["address"] else "")
-    link = f"{SITE_URL}/{ev['slug']}" if SITE_URL else ""
+    link = f"{SITE_URL}/{ev['slug']}/" if SITE_URL else ""
     for i, inst in enumerate(ev["instances"]):
         s, e = parse(inst["start"]), parse(inst["end"])
         # The UID is tied to the date and time, so it stays the same on every rebuild (subscribed calendars
@@ -1038,8 +1038,8 @@ def render_ministry(key, events):
     if weekly: parts.append("Every " + " & ".join(sorted({DAYNAME[first_start(e).weekday()] for e in weekly})))
     if once: parts.append(f"{len(once)} {'date' if len(once) == 1 else 'dates'} coming up")
     stat = " · ".join(parts + [SITE_NAME])
-    link = f"{SITE_URL or PUBLIC_URL}/m/{slug}"
-    url = f"{SITE_URL}/m/{slug}" if SITE_URL else ""
+    link = f"{SITE_URL or PUBLIC_URL}/m/{slug}/"
+    url = f"{SITE_URL}/m/{slug}/" if SITE_URL else ""
     feed_https = f"{SITE_URL or PUBLIC_URL}/m/{slug}.ics"
     feed_webcal = "webcal://" + feed_https.split("://", 1)[1]
     q = urllib.parse.quote
@@ -1176,7 +1176,8 @@ def main():
 {head("Event not found · " + SITE_NAME, "This event may have already happened.", "/", canonical=False)}
 </head><body><div class="page"><header class="bar"><a href="/"><img class="logo" src="/static/img/logo-ink.png" alt="{SITE_NAME}" width="99" height="36"></a></header>
 <main><section class="intro"><h1 class="display">This event has passed</h1><p class="intro-sub">Or the link has changed. Everything coming up is on the events page.</p></section>
-<div class="actions" style="position:static;border:0;background:none"><a class="btn btn-solid" href="/">See what’s on</a></div></main></div></body></html>''')
+<div class="actions" style="position:static;border:0;background:none"><a class="btn btn-solid" href="/">See what’s on</a></div></main></div>
+<script>(function(){{var p=location.pathname;if(/^[/]b([/]|$)/.test(p)){{location.replace(p.replace(/^[/]b/,"")||"/");}}}})()</script></body></html>''')
     if os.environ.get("CUSTOM_DOMAIN"):
         (DIST / "CNAME").write_text(os.environ["CUSTOM_DOMAIN"] + "\n")
     import qrcode
@@ -1186,15 +1187,19 @@ def main():
         q.make_image(fill_color="#111111", back_color="#FFFFFF").save(path)
     base = SITE_URL or PUBLIC_URL
     for ev in evs:
-        qr_png(f"{base}/{ev['slug']}", qd / f"{ev['slug']}.png")
+        qr_png(f"{base}/{ev['slug']}/", qd / f"{ev['slug']}.png")
     for key in ministries_in(evs):
-        qr_png(f"{base}/m/{ministry_slug(key)}", qd / f"m-{ministry_slug(key)}.png")
+        qr_png(f"{base}/m/{ministry_slug(key)}/", qd / f"m-{ministry_slug(key)}.png")
     sh = DIST / "static" / "shapes"; sh.mkdir(parents=True, exist_ok=True)
     for key in {e["ministry"] for e in evs}:
         for nm, col in (("color", MIN[key]["deep"]), ("black", "#111111"), ("white", "#FFFFFF")):
             (sh / f"{ministry_slug(key)}-{nm}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="512" height="512" fill="{col}">{SHAPE_SVG[MIN[key]["shape"]]}</svg>')
     import variant_b
     variant_b.write_all(evs)
+    import redirects   # forward pages for events that have ended (after every real page is written)
+    shown = set(ministries_in(evs))
+    n = redirects.write(DIST, evs, lambda ev: f"/m/{ministry_slug(ev['ministry'])}/" if ev["ministry"] in shown else None, SITE_URL)
+    print("forward pages for ended events:", n)
     print("built", len(evs), "events ->", DIST, "(Option B at /)" if variant_b.B_ROOT else "(Option A at /, Option B at /b/)")
 
 if __name__ == "__main__":
