@@ -230,11 +230,11 @@ dialog .toast{bottom:24px}
 .q-feat-tag{display:none}
 .is-featured .q-head{background:var(--c);color:#F2F1EC;border-radius:22px;padding:24px 24px 26px;margin-top:20px;position:relative;overflow:hidden}
 .is-featured .q-head::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.16),transparent 55%);pointer-events:none}
-.is-featured .q-feat-tag{display:inline-block;margin:0 0 14px;padding:5px 10px;border-radius:999px;background:rgba(242,241,236,.16);font-family:'Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.is-featured .q-feat-tag{display:inline-block;margin:0 0 14px;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.18);font-family:'Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .is-featured .q-head .q-bigdate{color:#F2F1EC!important;margin-top:0}
 .is-featured .q-head .q-bigdate svg{fill:#F2F1EC}
 .is-featured .q-head .q-bigdate svg *{fill:#F2F1EC}
-.is-featured .q-head .q-when,.is-featured .q-head .q-when span{color:rgba(242,241,236,.86)}
+.is-featured .q-head .q-when,.is-featured .q-head .q-when span{color:#F2F1EC}
 .q-feat-pill{display:inline-block;margin-right:8px;padding:2px 8px;border-radius:999px;background:var(--c);color:#F2F1EC;font-family:'Plex Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
 .q-row.is-featured .q-day{color:var(--c)}
 .q-row.is-featured{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 10%,transparent),transparent 75%);margin-left:-12px;padding-left:12px;border-radius:14px 0 0 14px}
@@ -270,3 +270,8 @@ dialog .toast{bottom:24px}
 .xt-vision{margin-top:20px;border-radius:18px;overflow:hidden;aspect-ratio:4/5;font-family:'Poppins',system-ui,sans-serif}
 .xt-vision + .q-head + *{margin-top:18px}
 @media (min-width:960px){.xt-vision{aspect-ratio:16/11}}
+/* Accessibility (WCAG 2.2 AA): a clear keyboard focus ring everywhere, and room so the sticky
+   action bar on phones never hides the focused link (2.4.7, 2.4.11). */
+html{scroll-padding-bottom:200px}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}
+.is-featured .q-head :focus-visible{outline-color:#F2F1EC}

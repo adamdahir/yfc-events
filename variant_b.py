@@ -341,13 +341,13 @@ def render_event_b(ev, all_events):
   <p class="q-desc">{E(ev["description"])}</p>
   {more}
 </main>
-<div class="q-actions{" is-canceled" if ev.get("canceled") else ""}">
+<aside class="q-actions{" is-canceled" if ev.get("canceled") else ""}" aria-label="Add to calendar and share">
   {reg}{cal_label}
   <div class="q-row2 {"n3" if per_service else ""}">{cal}<button class="q-btn q-line" type="button" id="share">Share</button></div>
   <p class="q-subtle"><button type="button" data-cal="0" id="othercal">Other calendar</button></p>
   <button type="button" id="story" hidden></button>
   {hidden_cal}
-</div>
+</aside>
 </div>
 <p id="url-line" class="url-line" hidden></p>
 <script>window.MENUS_B={json.dumps(menus)};</script>
@@ -384,19 +384,19 @@ def render_ministry_b(key, events):
 <header class="q-bar"><a class="q-link" href="{link_b(pages)}">← Events</a><a href="{link_b(pages)}"><img class="q-logo" src="{assets}static/img/logo-ink.png" alt="{SITE_NAME}" width="88" height="32"></a></header>
 <aside class="q-side"><img src="{assets}og/m-{slug}.png" alt="" width="1200" height="630"></aside>
 <main class="q-ev">
-  <p class="q-bigdate" style="color:{m["deep"]}">{shape(key, m["deep"], 36, True)}<span>Calendar</span></p>
+  <p class="q-bigdate" style="color:{A.text_safe(m["deep"])}">{shape(key, m["deep"], 36, True)}<span>Calendar</span></p>
   <h1 class="q-title">{E(label)}</h1>
   <p class="q-when"><span>Subscribe once. New dates show up on your calendar by themselves.</span></p>
   {f'<p class="q-meaning">{shape(key, m["deep"], 16)}{E(m["meaning"])}</p>' if m.get("meaning") else ""}
   {f'<a class="q-pagelink" href="{E(m["page"])}" style="--c:{m["deep"]}"><span class="q-pagelink-t">About {E(label)}</span><span class="q-pagelink-u">{E(urllib.parse.urlparse(m["page"]).netloc.replace("www.", "") + urllib.parse.urlparse(m["page"]).path)} ↗</span></a>' if m.get("page") else ""}
   <div class="q-list">{"".join(row(e, dd, tt, t0, pages) for dd, tt, e in items) or '<p class="q-empty">Nothing on the calendar right now. Subscribe, and the next dates will show up on your calendar on their own.</p>'}</div>
 </main>
-<div class="q-actions">
+<aside class="q-actions" aria-label="Subscribe and share">
   <div class="q-row2"><button class="q-btn q-solid" type="button" data-quick="0">Subscribe</button><button class="q-btn q-line" type="button" id="share">Share</button></div>
   <p class="q-subtle"><button type="button" data-cal="0">Other calendar</button></p>
   <button type="button" id="story" hidden></button>
   <button class="q-hid" type="button" data-cal="0" hidden tabindex="-1" aria-hidden="true"></button>
-</div>
+</aside>
 </div>
 <p id="url-line" class="url-line" hidden></p>
 <script>window.MENUS_B={json.dumps(menus)};</script>

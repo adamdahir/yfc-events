@@ -157,8 +157,26 @@ def color_from_image(src):
     rgb = tuple(round(v * 255) for v in colorsys.hls_to_rgb(h, l, sat))
     return "#%02X%02X%02X" % rgb
 
+def text_safe(hexc, min_ratio=4.5):
+    """Darkens a color only as far as needed so paper-colored text on it, and the color used as text
+    on paper, both reach 4.5:1 contrast (WCAG 2.1 AA). Colors that already pass come back unchanged.
+    Guards the 2027 palette and artwork colors, which are picked or snapped after the artwork check."""
+    import colorsys
+    if not (isinstance(hexc, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", hexc)): return hexc
+    paper = tuple(int(PAPER_HEX[i:i+2], 16) for i in (1, 3, 5))
+    rgb = tuple(int(hexc[i:i+2], 16) for i in (1, 3, 5))
+    if _contrast(rgb, paper) >= min_ratio: return hexc
+    h, l, sat = colorsys.rgb_to_hls(*(v / 255 for v in rgb))
+    while l > 0 and _contrast(rgb, paper) < min_ratio:
+        l = max(0.0, l - 0.01)
+        rgb = tuple(round(v * 255) for v in colorsys.hls_to_rgb(h, l, sat))
+    return "#%02X%02X%02X" % rgb
+
 _colors = {}
 def card_color(ev):
+    return text_safe(_card_color(ev))
+
+def _card_color(ev):
     th = theme_of(ev)
     if th: return th["color"]
     """Artwork color when the event has an image in Planning Center, otherwise its ministry color."""
@@ -1157,8 +1175,8 @@ def main():
     (DIST / "404.html").write_text(f'''<!doctype html><html lang="en"><head>
 {head("Event not found · " + SITE_NAME, "This event may have already happened.", "/", canonical=False)}
 </head><body><div class="page"><header class="bar"><a href="/"><img class="logo" src="/static/img/logo-ink.png" alt="{SITE_NAME}" width="99" height="36"></a></header>
-<section class="intro"><h1 class="display">This event has passed</h1><p class="intro-sub">Or the link has changed. Everything coming up is on the events page.</p></section>
-<div class="actions" style="position:static;border:0;background:none"><a class="btn btn-solid" href="/">See what’s on</a></div></div></body></html>''')
+<main><section class="intro"><h1 class="display">This event has passed</h1><p class="intro-sub">Or the link has changed. Everything coming up is on the events page.</p></section>
+<div class="actions" style="position:static;border:0;background:none"><a class="btn btn-solid" href="/">See what’s on</a></div></main></div></body></html>''')
     if os.environ.get("CUSTOM_DOMAIN"):
         (DIST / "CNAME").write_text(os.environ["CUSTOM_DOMAIN"] + "\n")
     import qrcode
