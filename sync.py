@@ -245,7 +245,7 @@ def shape(events, included, instances, site, groups=None):
                            summary=(a.get("summary") or "").strip(), description=text_from_html(a.get("description")) or (a.get("summary") or "").strip(),
                            instances=[{"start": r["start"], "end": r["end"]} for r in rows],
                            location=name.strip() or loc_raw, address=addr.strip(),
-                           also=[], pco_id=ev["id"], image_url=a.get("image_url"), registration_url=a.get("registration_url"))
+                           also=[], pco_id=ev["id"], image_url=a.get("image_url"), registration_url=a.get("registration_url"), created=a.get("created_at"))
         if all_day: item["all_day"] = True
         if status or any(t.strip().lower() in ("canceled", "cancelled") for t in tags):
             item["canceled"] = True      # either way it isn't happening on that date

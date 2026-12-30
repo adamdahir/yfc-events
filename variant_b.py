@@ -445,6 +445,23 @@ def site_jsonld(events):
     body = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
     return f'<script type="application/ld+json">{body}</script>\n'
 
+ONLINE_WORDS = ("online", "zoom", "livestream", "live stream", "youtube", "facebook live", "virtual", "google meet")
+
+def _ld_location(ev, url):
+    """Where the event happens, the same way the page shows it. Planning Center gives a name and, after ' - ',
+    an address; an online event's 'address' is its link. With no location the page shows the church, so
+    the data says the church too. A name with no address (a room such as the MPR) is a room at the church."""
+    addr, name = (ev.get("address") or "").strip(), (ev.get("location") or "").strip()
+    if addr.startswith(("http://", "https://")) or (not addr and any(w in name.lower() for w in ONLINE_WORDS)):
+        return {"location": {"@type": "VirtualLocation", "url": addr if addr.startswith("http") else url},
+                "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode"}
+    if addr:
+        loc = {"@type": "Place", "name": name or addr, "address": _postal(addr)}
+    else:
+        loc = {"@type": "Place", "name": f"{name}, {SITE_NAME}" if name and name != SITE_NAME else SITE_NAME,
+               "address": CHURCH["address"]}
+    return {"location": loc, "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode"}
+
 def event_jsonld(ev):
     """schema.org Event data for an event page, from the Planning Center fields only; empty fields are left out.
     Regular weekly services (the Sundays ministry) are not marked as Events. Returns "" when there is nothing to mark."""
@@ -461,15 +478,12 @@ def event_jsonld(ev):
     else:
         base["offers"] = {"@type": "Offer", "price": 0, "priceCurrency": "USD", "url": url,
                           "availability": "https://schema.org/InStock"}
-    if ev.get("postponed"): base["eventStatus"] = "https://schema.org/EventPostponed"
-    elif ev.get("canceled"): base["eventStatus"] = "https://schema.org/EventCancelled"
-    if ev.get("location") or ev.get("address"):
-        place = {"@type": "Place", "name": ev.get("location") or None, "address": _postal(ev.get("address"))}
-        base["location"] = {k: v for k, v in place.items() if v}
-        base["eventAttendanceMode"] = "https://schema.org/OfflineEventAttendanceMode"
-    elif ev.get("page_url"):
-        base["location"] = {"@type": "VirtualLocation", "url": ev["page_url"]}
-        base["eventAttendanceMode"] = "https://schema.org/OnlineEventAttendanceMode"
+    if ev.get("created"):   # when the event was first listed: the date its free spot (or registration) opened
+        base["offers"]["validFrom"] = ev["created"]
+    base["eventStatus"] = ("https://schema.org/EventPostponed" if ev.get("postponed")
+                           else "https://schema.org/EventCancelled" if ev.get("canceled")
+                           else "https://schema.org/EventScheduled")
+    base.update(_ld_location(ev, url))
     insts = sorted(ev.get("instances") or [], key=lambda i: i["start"])
     if not ev.get("canceled"):   # a canceled date keeps its own date; otherwise list what's still ahead
         today = A.today().isoformat()
@@ -489,7 +503,11 @@ def event_jsonld(ev):
 def sitemap_xml(events):
     base = A.SITE_URL or PUBLIC_URL
     # Trailing slashes: /slug/ loads directly, /slug redirects to it.
-    locs = ([base + "/"] + [f"{base}/{ev['slug']}/" for ev in events]
+    # A canceled single date of a weekly event (young-adults-dec-29) is a page for a few days, then forwards to the
+    # weekly event, so listing it would hand Google an address that soon redirects. Its weekly page is listed instead.
+    import redirects
+    keep = lambda ev: not (ev.get("canceled") and redirects.DATED.match(ev["slug"]))
+    locs = ([base + "/"] + [f"{base}/{ev['slug']}/" for ev in events if keep(ev)]
             + [f"{base}/m/{A.ministry_slug(k)}/" for k in A.ministries_in(events)])
     rows = "".join(f"  <url><loc>{E(u)}</loc></url>\n" for u in dict.fromkeys(locs))
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}</urlset>\n'
